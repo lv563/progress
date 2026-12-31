@@ -14,14 +14,16 @@ import { useHabitsStore } from '@/stores/habits.store'
 import { useAppStore } from '@/stores/app.store'
 import { cn } from '@/lib/utils/cn'
 import type { HabitCategory } from '@/types'
+import { habitStats } from '@/lib/utils/habitStats'
+import { localDate } from '@/lib/utils/localDate'
 
 const CAT_COLOR: Record<HabitCategory, string> = {
-  spiritual: '#EF4444',
-  physical:  '#EF4444',
-  mental:    '#EF4444',
-  work:      '#EF4444',
-  social:    '#EF4444',
-  health:    '#EF4444',
+  spiritual: 'var(--brand)',
+  physical:  'var(--brand)',
+  mental:    'var(--brand)',
+  work:      'var(--brand)',
+  social:    'var(--brand)',
+  health:    'var(--brand)',
 }
 
 const CAT_LABELS: Record<HabitCategory, string> = {
@@ -36,7 +38,7 @@ const CAT_LABELS: Record<HabitCategory, string> = {
 const CATS = Object.keys(CAT_LABELS) as HabitCategory[]
 
 export default function HabitsPage() {
-  const { habits, getTodayLogs, logHabit, addHabit, deleteHabit, getStreakDates } = useHabitsStore()
+  const { habits, logs: allLogs, getTodayLogs, logHabit, addHabit, deleteHabit, getStreakDates } = useHabitsStore()
   const { addXP } = useAppStore()
   const [addModal, setAddModal]   = useState(false)
   const [newHabit, setNewHabit]   = useState({ name: '', icon: '⭐', category: 'spiritual' as HabitCategory, target: 1 })
@@ -73,10 +75,10 @@ export default function HabitsPage() {
       {/* Header */}
       <motion.div variants={fadeUp} className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white flex items-center gap-2">
-            <Target size={24} className="text-[#EF4444]" /> Hábitos
+          <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+            <Target size={24} className="text-brand" /> Hábitos
           </h1>
-          <p className="text-gray-500 text-sm mt-0.5">
+          <p className="text-muted text-sm mt-0.5">
             {completedToday}/{habits.length} completados hoy · {pct}%
           </p>
         </div>
@@ -86,27 +88,27 @@ export default function HabitsPage() {
       </motion.div>
 
       {/* Progress chart */}
-      <motion.div variants={fadeUp} className="p-4 rounded-2xl border border-white/8 bg-[#111]">
+      <motion.div variants={fadeUp} className="p-4 rounded-2xl border border-line bg-card">
         <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-bold text-white">Últimas 2 semanas</p>
+          <p className="text-sm font-bold text-ink">Últimas 2 semanas</p>
           <div className="flex items-center gap-3">
-            <div className="w-24 bg-white/8 rounded-full h-1 overflow-hidden">
+            <div className="w-24 bg-fill rounded-full h-1 overflow-hidden">
               <motion.div
-                className="h-full rounded-full bg-[#EF4444]"
+                className="h-full rounded-full bg-accent"
                 initial={{ width: 0 }}
                 animate={{ width: `${pct}%` }}
                 transition={{ duration: 0.7 }}
               />
             </div>
-            <span className="text-xs font-bold text-[#EF4444] shrink-0">{pct}% hoy</span>
+            <span className="text-xs font-bold text-brand shrink-0">{pct}% hoy</span>
           </div>
         </div>
         <ResponsiveContainer width="100%" height={72}>
           <BarChart data={chartData} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
-            <XAxis dataKey="day" tick={{ fontSize: 9, fill: '#4B5563' }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--muted)' }} axisLine={false} tickLine={false} />
             <Bar dataKey="pct" radius={[4, 4, 0, 0]} maxBarSize={18}>
               {chartData.map((d, i) => (
-                <Cell key={i} fill={d.isToday ? '#EF4444' : d.pct > 0 ? '#EF444440' : '#ffffff12'} />
+                <Cell key={i} fill={d.isToday ? 'var(--brand)' : d.pct > 0 ? 'color-mix(in srgb, var(--brand) 45%, var(--card))' : 'var(--fill-2)'} />
               ))}
             </Bar>
           </BarChart>
@@ -117,7 +119,7 @@ export default function HabitsPage() {
       {habits.length === 0 ? (
         <motion.div variants={fadeUp} className="text-center py-16">
           <div className="text-5xl mb-3">🎯</div>
-          <p className="text-gray-500 text-sm mb-4">Aún no tienes hábitos. ¡Crea el primero!</p>
+          <p className="text-muted text-sm mb-4">Aún no tienes hábitos. ¡Crea el primero!</p>
 
           <Button variant="glow" size="sm" onClick={() => setAddModal(true)}>
             <Plus size={14} /> Agregar hábito
@@ -145,9 +147,9 @@ export default function HabitsPage() {
                       'w-full flex flex-col items-center justify-center gap-2.5 p-4 rounded-2xl border transition-all duration-200 aspect-square',
                       done
                         ? 'border-transparent'
-                        : 'bg-white/[0.03] border-white/8 hover:border-white/15 hover:bg-white/6'
+                        : 'bg-card border-line hover:border-line-2'
                     )}
-                    style={done ? { background: `${color}18`, borderColor: `${color}45` } : undefined}
+                    style={done ? { background: `color-mix(in srgb, ${color} 9%, transparent)`, borderColor: `color-mix(in srgb, ${color} 27%, transparent)` } : undefined}
                   >
                     {/* Check badge */}
                     <div className={cn(
@@ -160,22 +162,22 @@ export default function HabitsPage() {
                     <span className="text-3xl select-none">{habit.icon}</span>
                     <p className={cn(
                       'text-xs font-semibold text-center leading-tight line-clamp-2 px-1',
-                      done ? 'text-white' : 'text-gray-400'
+                      done ? 'text-ink' : 'text-muted'
                     )}>
                       {habit.name}
                     </p>
-                    {habit.streak > 0 && (
+                    {habitStats(habit, allLogs, localDate()).streak > 0 && (
                       <div className="flex items-center gap-0.5">
-                        <Flame size={10} className="text-[#EF4444]" />
-                        <span className="text-[10px] text-[#EF4444] font-bold">{habit.streak}d</span>
+                        <Flame size={10} className="text-brand" />
+                        <span className="text-xs text-brand font-bold">{habitStats(habit, allLogs, localDate()).streak}d</span>
                       </div>
                     )}
                   </motion.button>
 
                   {/* Delete button */}
-                  <button
+                  <button aria-label="Eliminar"
                     onClick={() => deleteHabit(habit.id)}
-                    className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-[#111] border border-white/10 text-gray-600 hover:text-red-400 hover:border-red-400/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                    className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full bg-card border border-line text-muted hover:text-danger hover:border-danger/30 flex items-center justify-center md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-all"
                   >
                     <Trash2 size={10} />
                   </button>
@@ -208,7 +210,7 @@ export default function HabitsPage() {
           </div>
 
           <div>
-            <label className="text-sm text-gray-500 font-bold block mb-2">Categoría</label>
+            <label className="text-sm text-muted font-bold block mb-2">Categoría</label>
             <div className="grid grid-cols-3 gap-2">
               {CATS.map(cat => (
                 <button
@@ -217,11 +219,11 @@ export default function HabitsPage() {
                   className={cn(
                     'py-2 px-3 rounded-xl text-xs font-medium transition-all border',
                     newHabit.category === cat
-                      ? 'text-gray-900'
-                      : 'bg-white/[0.03] text-gray-500 hover:text-gray-300 border-white/8'
+                      ? 'text-ink'
+                      : 'bg-fill text-muted hover:text-ink-2 border-line'
                   )}
                   style={newHabit.category === cat
-                    ? { background: `${CAT_COLOR[cat]}25`, borderColor: `${CAT_COLOR[cat]}50`, color: CAT_COLOR[cat] }
+                    ? { background: `color-mix(in srgb, ${CAT_COLOR[cat]} 15%, transparent)`, borderColor: `color-mix(in srgb, ${CAT_COLOR[cat]} 31%, transparent)`, color: CAT_COLOR[cat] }
                     : undefined}
                 >
                   {CAT_LABELS[cat]}

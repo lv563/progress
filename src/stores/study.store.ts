@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
+import { localDate } from '@/lib/utils/localDate'
 
 export interface StudyGoal {
   id: string
@@ -70,12 +71,14 @@ interface StudyStore {
   getPhaseHours: (phaseId: string) => number
   getActivePhase: (goalId: string) => StudyPhase | undefined
   getStreak: () => number
+  _reset: () => void
 }
 
 export const useStudyStore = create<StudyStore>()(
   persist(
     (set, get) => ({
       goals: [], phases: [], sessions: [], pendingPomodoro: null,
+      _reset: () => set({ goals: [], phases: [], sessions: [], pendingPomodoro: null }),
 
       addGoal: (g) => {
         const id = uid()
@@ -151,12 +154,12 @@ export const useStudyStore = create<StudyStore>()(
       getStreak: () => {
         const sessions = get().sessions
         const now = new Date()
-        const todayStr = now.toISOString().slice(0, 10)
+        const todayStr = localDate(now)
         const hasTodayMin = sessions.filter(s => s.date === todayStr).reduce((a, s) => a + s.hours, 0) >= 0.5
         let streak = 0
         for (let i = hasTodayMin ? 0 : 1; i < 365; i++) {
           const d = new Date(now); d.setDate(d.getDate() - i)
-          const dayStr = d.toISOString().slice(0, 10)
+          const dayStr = localDate(d)
           if (sessions.filter(s => s.date === dayStr).reduce((a, s) => a + s.hours, 0) >= 0.5) streak++
           else break
         }

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { eachDayOfInterval, subDays, format, getDay, startOfWeek } from 'date-fns'
+import { eachDayOfInterval, subDays, format, getDay } from 'date-fns'
 import { cn } from '@/lib/utils/cn'
 
 interface HeatmapGridProps {
@@ -51,7 +51,7 @@ export function HeatmapGrid({ data, weeks = 26, className, maxValue = 1 }: Heatm
         <div className="flex flex-col gap-1 pt-5 mr-1">
           {dayLabels.map((d, i) => (
             <div key={i} className="h-3 flex items-center">
-              {(i % 2 === 1) && <span className="text-[9px] text-slate-600 w-6">{d}</span>}
+              {(i % 2 === 1) && <span className="text-xs text-muted w-6">{d}</span>}
               {(i % 2 !== 1) && <span className="w-6" />}
             </div>
           ))}
@@ -63,7 +63,7 @@ export function HeatmapGrid({ data, weeks = 26, className, maxValue = 1 }: Heatm
               {/* Month label */}
               <div className="h-4">
                 {col[0] && getDay(col[0]) === 0 && format(col[0], 'd') === '1' && (
-                  <span className="text-[9px] text-slate-600">{format(col[0], 'MMM')}</span>
+                  <span className="text-xs text-muted">{format(col[0], 'MMM')}</span>
                 )}
               </div>
               {col.map((day, di) => (

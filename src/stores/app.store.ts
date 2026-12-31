@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { User, XPTransaction } from '@/types'
+import { getLevelTitle, levelForXP } from '@/lib/utils/format'
+import type { User } from '@/types'
 
 interface XPEvent {
   id: string
@@ -35,14 +36,25 @@ interface AppStore {
   dismissLevelUp: () => void
 }
 
+function levelUp(user: User | null, amount: number): Partial<AppStore> {
+  if (!user) return {}
+  const xp = Math.max(0, user.xp + amount)
+  const oldLevel = levelForXP(user.xp)
+  const newLevel = levelForXP(xp)
+  return {
+    user: { ...user, xp, level: newLevel },
+    ...(newLevel > oldLevel && { levelUpVisible: true, levelUpData: { oldLevel, newLevel, title: getLevelTitle(newLevel) } }),
+  }
+}
+
 export const useAppStore = create<AppStore>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       // UI
       sidebarOpen: true,
       commandPaletteOpen: false,
       activeModal: null,
-      theme: 'light',
+      theme: 'dark',
       toggleSidebar: () => set(s => ({ sidebarOpen: !s.sidebarOpen })),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
       setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
@@ -61,7 +73,7 @@ export const useAppStore = create<AppStore>()(
         const id = Math.random().toString(36).slice(2)
         set(s => ({
           xpEvents: [...s.xpEvents, { id, amount, reason, visible: true }],
-          user: s.user ? { ...s.user, xp: s.user.xp + amount } : s.user,
+          ...levelUp(s.user, amount),
         }))
         // auto-dismiss after 2s
         setTimeout(() => {
@@ -71,6 +83,12 @@ export const useAppStore = create<AppStore>()(
       dismissXPEvent: (id) => set(s => ({ xpEvents: s.xpEvents.filter(e => e.id !== id) })),
       dismissLevelUp: () => set({ levelUpVisible: false, levelUpData: null }),
     }),
-    { name: 'kingdom-app', partialize: (s) => ({ sidebarOpen: s.sidebarOpen, user: s.user, theme: s.theme }) }
+    {
+      name: 'kingdom-app',
+      // Until version 1 there was no way to choose a theme, so the saved 'light' was never a choice
+      version: 1,
+      migrate: (old) => ({ ...(old as AppStore), theme: 'dark' as const }),
+      partialize: (s) => ({ sidebarOpen: s.sidebarOpen, user: s.user, theme: s.theme }),
+    }
   )
 )

@@ -15,9 +15,9 @@ interface StatCardProps {
   size?: 'sm' | 'md' | 'lg'
 }
 
-export function StatCard({ label, value, subValue, trend, icon, color = '#EF4444', className, size = 'md' }: StatCardProps) {
+export function StatCard({ label, value, subValue, trend, icon, color = 'var(--brand)', className, size = 'md' }: StatCardProps) {
   const TrendIcon = trend === undefined ? null : trend > 0 ? TrendingUp : trend < 0 ? TrendingDown : Minus
-  const trendColor = trend === undefined ? '' : trend > 0 ? 'text-white' : trend < 0 ? 'text-red-400' : 'text-gray-500'
+  const trendColor = trend === undefined ? '' : trend > 0 ? 'text-ink' : trend < 0 ? 'text-danger' : 'text-muted'
 
   return (
     <motion.div
@@ -25,16 +25,16 @@ export function StatCard({ label, value, subValue, trend, icon, color = '#EF4444
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 200, damping: 25 }}
       className={cn(
-        'bg-[#111] border border-white/8 rounded-2xl p-4 flex flex-col gap-2',
+        'bg-card border border-line rounded-2xl p-4 flex flex-col gap-2',
         className
       )}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1">
-          <p className="text-[10px] text-gray-600 font-bold uppercase tracking-wider">{label}</p>
+          <p className="text-xs text-muted font-bold ">{label}</p>
           <motion.p
             className={cn(
-              'font-black text-white mt-1.5 tracking-tight',
+              'font-bold text-ink mt-1.5 ',
               size === 'sm' ? 'text-xl' : size === 'lg' ? 'text-4xl' : 'text-2xl'
             )}
             initial={{ scale: 0.85, opacity: 0 }}
@@ -43,12 +43,12 @@ export function StatCard({ label, value, subValue, trend, icon, color = '#EF4444
           >
             {value}
           </motion.p>
-          {subValue && <p className="text-xs text-gray-500 mt-0.5">{subValue}</p>}
+          {subValue && <p className="text-xs text-muted mt-0.5">{subValue}</p>}
         </div>
         {icon && (
           <div
             className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{ background: `${color}18` }}
+            style={{ background: `color-mix(in srgb, ${color} 9%, transparent)` }}
           >
             <div style={{ color }}>{icon}</div>
           </div>

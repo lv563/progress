@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
+import { localDate } from '@/lib/utils/localDate'
 
 export type ItemStatus = 'active' | 'upcoming' | 'completed'
 
@@ -61,20 +62,20 @@ export const useMentalStore = create<MentalStore>()(
       updateBook: (id, updates) => set(s => ({ books: s.books.map(b => b.id === id ? { ...b, ...updates } : b) })),
       deleteBook: (id) => set(s => ({ books: s.books.filter(b => b.id !== id) })),
       startBook: (id) => {
-        set(s => ({ books: s.books.map(b => b.id === id ? { ...b, status: 'active', startDate: new Date().toISOString().slice(0, 10) } : b) }))
+        set(s => ({ books: s.books.map(b => b.id === id ? { ...b, status: 'active', startDate: localDate() } : b) }))
       },
       finishBook: (id) => {
-        set(s => ({ books: s.books.map(b => b.id === id ? { ...b, status: 'completed', endDate: new Date().toISOString().slice(0, 10) } : b) }))
+        set(s => ({ books: s.books.map(b => b.id === id ? { ...b, status: 'completed', endDate: localDate() } : b) }))
       },
 
       addTopic: (t) => set(s => ({ topics: [...s.topics, { ...t, id: genId() }] })),
       updateTopic: (id, updates) => set(s => ({ topics: s.topics.map(t => t.id === id ? { ...t, ...updates } : t) })),
       deleteTopic: (id) => set(s => ({ topics: s.topics.filter(t => t.id !== id) })),
       startTopic: (id) => {
-        set(s => ({ topics: s.topics.map(t => t.id === id ? { ...t, status: 'active', startDate: new Date().toISOString().slice(0, 10) } : t) }))
+        set(s => ({ topics: s.topics.map(t => t.id === id ? { ...t, status: 'active', startDate: localDate() } : t) }))
       },
       finishTopic: (id) => {
-        set(s => ({ topics: s.topics.map(t => t.id === id ? { ...t, status: 'completed', endDate: new Date().toISOString().slice(0, 10) } : t) }))
+        set(s => ({ topics: s.topics.map(t => t.id === id ? { ...t, status: 'completed', endDate: localDate() } : t) }))
       },
 
       _reset: () => set({ books: [], topics: [] }),

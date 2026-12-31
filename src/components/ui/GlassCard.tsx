@@ -14,20 +14,20 @@ interface GlassCardProps {
 }
 
 const variants = {
-  default:  'bg-[#111] border-white/8',
-  elevated: 'bg-[#161616] border-white/10',
-  glow:     'bg-[#EF4444]/5 border-[#EF4444]/15',
-  violet:   'bg-[#EF4444]/5 border-[#EF4444]/12',
-  cyan:     'bg-white/[0.03] border-white/8',
-  amber:    'bg-white/[0.03] border-white/8',
-  green:    'bg-white/[0.03] border-white/8',
+  default:  'bg-card border-line',
+  elevated: 'bg-card border-line',
+  glow:     'bg-brand/5 border-brand/15',
+  violet:   'bg-brand/5 border-brand/12',
+  cyan:     'bg-fill border-line',
+  amber:    'bg-fill border-line',
+  green:    'bg-fill border-line',
 }
 
 export function GlassCard({ children, className, style, variant = 'default', hoverable, onClick, animate = true }: GlassCardProps) {
   const base = cn(
     'border rounded-2xl',
     variants[variant],
-    hoverable && 'cursor-pointer transition-all duration-200 hover:border-white/15',
+    hoverable && 'cursor-pointer transition-all duration-200 hover:border-line-2',
     className
   )
 

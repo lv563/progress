@@ -16,16 +16,18 @@ export const setCurrentUserId = (id: string | null): void => {
   currentUserId = id
 }
 
-const rawUserStorage = {
+export const userData = {
   getItem: (name: string): string | null => {
     if (!currentUserId) return null
     return localStorage.getItem(`${currentUserId}:${name}`)
   },
   setItem: (name: string, value: string): void => {
     if (!currentUserId) return
-    localStorage.setItem(`${currentUserId}:${name}`, value)
-    // Schedule a debounced cloud push after every store write
-    schedulePush(currentUserId)
+    const key = `${currentUserId}:${name}`
+    // Stores also write when they load or on timer ticks: only a real change is uploaded
+    if (localStorage.getItem(key) === value) return
+    localStorage.setItem(key, value)
+    schedulePush(currentUserId, name)
   },
   removeItem: (name: string): void => {
     if (!currentUserId) return
@@ -33,7 +35,15 @@ const rawUserStorage = {
   },
 }
 
-export const userStorage = createJSONStorage(() => rawUserStorage)
+export const userStorage = createJSONStorage(() => userData)
+
+/** Same per-user storage, but the data never leaves this browser. */
+export const deviceStorage = createJSONStorage(() => ({
+  ...userData,
+  setItem: (name: string, value: string): void => {
+    if (currentUserId) localStorage.setItem(`${currentUserId}:${name}`, value)
+  },
+}))
 
 export const emailToId = (email: string): string => {
   let hash = 0

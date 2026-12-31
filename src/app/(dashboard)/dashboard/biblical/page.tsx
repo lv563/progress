@@ -3,20 +3,16 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { stagger, fadeUp } from '@/lib/utils/motion'
-import {
-  BookOpen, RotateCcw, CheckCircle2, Clock, Flame, Star,
-  ChevronRight, X, Heart, Filter, Search, Trophy, BookMarked,
-  ArrowLeft, Check, Edit3, Save, Play, Pause
-} from 'lucide-react'
+import { BookOpen, RotateCcw, CheckCircle2, Heart, Search, ArrowLeft, Check, Save, Play, Pause } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Modal } from '@/components/ui/Modal'
 import { cn } from '@/lib/utils/cn'
-import { format, formatDistanceToNow } from 'date-fns'
+import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useBiblicalStore } from '@/stores/biblical.store'
 import type { BibleStudyReflection } from '@/stores/biblical.store'
 import { BIBLE_CHARACTERS, BIBLE_CATEGORIES } from '@/data/biblical-characters'
 import type { BibleCharacter } from '@/data/biblical-characters'
+import { parseDay } from '@/lib/utils/localDate'
 
 // ── Wheel ──────────────────────────────────────────────────────────────────────
 
@@ -57,9 +53,9 @@ function SpinWheel({ onResult }: { onResult: (char: BibleCharacter) => void }) {
         {/* Pointer */}
         <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 w-0 h-0
           border-l-[10px] border-r-[10px] border-b-[20px]
-          border-l-transparent border-r-transparent border-b-[#EF4444]" />
+          border-l-transparent border-r-transparent border-b-[var(--brand)]" />
         <motion.div
-          className="w-full h-full rounded-full border-4 border-white/10 overflow-hidden relative"
+          className="w-full h-full rounded-full border-4 border-line overflow-hidden relative"
           animate={{ rotate: angle }}
           transition={{ duration: 2.8, ease: [0.17, 0.67, 0.12, 0.99] }}
         >
@@ -76,7 +72,7 @@ function SpinWheel({ onResult }: { onResult: (char: BibleCharacter) => void }) {
                   className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-1/2 origin-bottom flex items-start justify-center pt-3"
                   style={{
                     clipPath: `polygon(50% 100%, ${50 - Math.tan((sliceAngle / 2) * Math.PI / 180) * 100}% 0%, ${50 + Math.tan((sliceAngle / 2) * Math.PI / 180) * 100}% 0%)`,
-                    background: isEven ? 'rgba(239,68,68,0.25)' : 'rgba(255,255,255,0.06)',
+                    background: isEven ? 'rgba(239,68,68,0.25)' : 'var(--line)',
                   }}
                 >
                   <span className="text-lg" style={{ transform: `rotate(${sliceAngle / 2}deg)` }}>
@@ -86,7 +82,7 @@ function SpinWheel({ onResult }: { onResult: (char: BibleCharacter) => void }) {
               </div>
             )
           })}
-          <div className="absolute inset-8 rounded-full bg-[#0A0A0A] flex items-center justify-center">
+          <div className="absolute inset-8 rounded-full bg-bg flex items-center justify-center">
             <span className="text-3xl">{selected ? selected.emoji : '📖'}</span>
           </div>
         </motion.div>
@@ -100,8 +96,8 @@ function SpinWheel({ onResult }: { onResult: (char: BibleCharacter) => void }) {
             animate={{ opacity: 1, y: 0 }}
             className="text-center"
           >
-            <p className="text-xl font-black text-white">{selected.name}</p>
-            <p className="text-xs text-gray-500 mt-1">{selected.era}</p>
+            <p className="text-xl font-bold text-ink">{selected.name}</p>
+            <p className="text-xs text-muted mt-1">{selected.era}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -134,7 +130,7 @@ function StudyTimer({ running }: { running: boolean }) {
   }, [running])
   const m = Math.floor(seconds / 60).toString().padStart(2, '0')
   const s = (seconds % 60).toString().padStart(2, '0')
-  return <span className="font-mono text-sm text-gray-400">{m}:{s}</span>
+  return <span className="font-mono text-sm text-muted">{m}:{s}</span>
 }
 
 function StudyPage({ character, onBack }: { character: BibleCharacter; onBack: () => void }) {
@@ -166,27 +162,27 @@ function StudyPage({ character, onBack }: { character: BibleCharacter; onBack: (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-5">
       {/* Header */}
       <motion.div variants={fadeUp} className="flex items-center gap-3">
-        <button onClick={onBack} className="p-2 rounded-xl bg-white/5 border border-white/8 hover:bg-white/10 transition-colors">
-          <ArrowLeft size={16} className="text-gray-400" />
+        <button aria-label="Volver" onClick={onBack} className="p-2 rounded-xl bg-fill border border-line hover:bg-fill-2 transition-colors">
+          <ArrowLeft size={16} className="text-muted" />
         </button>
         <div className="flex-1">
-          <h1 className="text-xl font-black text-white">{character.emoji} {character.name}</h1>
-          <p className="text-xs text-gray-500">{character.era}</p>
+          <h1 className="text-xl font-bold text-ink">{character.emoji} {character.name}</h1>
+          <p className="text-xs text-muted">{character.era}</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setTimerRunning(r => !r)} className="p-1.5 rounded-lg bg-white/5 border border-white/8">
-            {timerRunning ? <Pause size={13} className="text-gray-400" /> : <Play size={13} className="text-gray-400" />}
+          <button aria-label={timerRunning ? 'Pausar' : 'Iniciar'} onClick={() => setTimerRunning(r => !r)} className="p-1.5 rounded-lg bg-fill border border-line">
+            {timerRunning ? <Pause size={13} className="text-muted" /> : <Play size={13} className="text-muted" />}
           </button>
           <StudyTimer running={timerRunning} />
         </div>
       </motion.div>
 
       {/* Tabs */}
-      <motion.div variants={fadeUp} className="flex gap-1 p-1 rounded-xl bg-[#111] border border-white/8">
+      <motion.div variants={fadeUp} className="flex gap-1 p-1 rounded-xl bg-card border border-line">
         {tabs.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={cn('flex-1 py-2 rounded-lg text-xs font-medium transition-all',
-              tab === t.id ? 'bg-[#EF4444] text-white' : 'text-gray-500 hover:text-gray-300')}>
+              tab === t.id ? 'bg-accent text-white' : 'text-muted hover:text-ink-2')}>
             {t.label}
           </button>
         ))}
@@ -196,19 +192,19 @@ function StudyPage({ character, onBack }: { character: BibleCharacter; onBack: (
       <AnimatePresence mode="wait">
         {tab === 'conoce' && (
           <motion.div key="conoce" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
-            <div className="rounded-2xl border border-white/8 bg-[#111] p-5 space-y-3">
-              <p className="text-[10px] font-black tracking-[0.3em] text-[#EF4444] uppercase">¿Quién fue?</p>
-              <p className="text-sm text-gray-300 leading-relaxed">{character.summary}</p>
+            <div className="rounded-2xl border border-line bg-card p-5 space-y-3">
+              <p className="text-xs font-bold text-brand ">¿Quién fue?</p>
+              <p className="text-sm text-ink-2 leading-relaxed">{character.summary}</p>
             </div>
-            <div className="rounded-2xl border border-white/8 bg-[#111] p-5 space-y-3">
-              <p className="text-[10px] font-black tracking-[0.3em] text-gray-500 uppercase">Contexto histórico</p>
-              <p className="text-sm text-gray-300 leading-relaxed">{character.context}</p>
+            <div className="rounded-2xl border border-line bg-card p-5 space-y-3">
+              <p className="text-xs font-bold text-muted ">Contexto histórico</p>
+              <p className="text-sm text-ink-2 leading-relaxed">{character.context}</p>
             </div>
-            <div className="rounded-2xl border border-white/8 bg-[#111] p-5 space-y-3">
-              <p className="text-[10px] font-black tracking-[0.3em] text-gray-500 uppercase">Referencias bíblicas</p>
+            <div className="rounded-2xl border border-line bg-card p-5 space-y-3">
+              <p className="text-xs font-bold text-muted ">Referencias bíblicas</p>
               <div className="flex flex-wrap gap-2">
                 {character.references.map(ref => (
-                  <span key={ref} className="px-3 py-1 rounded-full text-xs bg-white/5 border border-white/10 text-gray-300">{ref}</span>
+                  <span key={ref} className="px-3 py-1 rounded-full text-xs bg-fill border border-line text-ink-2">{ref}</span>
                 ))}
               </div>
             </div>
@@ -217,7 +213,7 @@ function StudyPage({ character, onBack }: { character: BibleCharacter; onBack: (
 
         {tab === 'estudia' && (
           <motion.div key="estudia" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
-            <p className="text-sm text-gray-400">Marca los pasajes que leas:</p>
+            <p className="text-sm text-muted">Marca los pasajes que leas:</p>
             {character.passages.map(p => (
               <div key={p.ref}
                 onClick={() => setPassagesRead(prev =>
@@ -225,37 +221,37 @@ function StudyPage({ character, onBack }: { character: BibleCharacter; onBack: (
                 )}
                 className={cn('rounded-2xl border p-4 cursor-pointer transition-all space-y-1',
                   passagesRead.includes(p.ref)
-                    ? 'border-[#EF4444]/25 bg-[#EF4444]/5'
-                    : 'border-white/8 bg-[#111] hover:border-white/15')}>
+                    ? 'border-brand/25 bg-brand/5'
+                    : 'border-line bg-card hover:border-line-2')}>
                 <div className="flex items-center gap-2">
                   <div className={cn('w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0',
-                    passagesRead.includes(p.ref) ? 'border-[#EF4444] bg-[#EF4444]' : 'border-gray-600')}>
+                    passagesRead.includes(p.ref) ? 'border-brand bg-accent' : 'border-line-2')}>
                     {passagesRead.includes(p.ref) && <Check size={10} className="text-white" />}
                   </div>
-                  <p className="text-sm font-bold text-white">{p.ref}</p>
+                  <p className="text-sm font-bold text-ink">{p.ref}</p>
                 </div>
-                <p className="text-xs text-gray-500 pl-6">{p.summary}</p>
+                <p className="text-xs text-muted pl-6">{p.summary}</p>
               </div>
             ))}
 
-            <div className="rounded-2xl border border-white/8 bg-[#111] p-5 space-y-4">
-              <p className="text-[10px] font-black tracking-[0.3em] text-gray-500 uppercase">Preguntas de estudio</p>
+            <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
+              <p className="text-xs font-bold text-muted ">Preguntas de estudio</p>
               <div>
-                <p className="text-xs font-bold text-[#EF4444] mb-2">Observación</p>
+                <p className="text-xs font-bold text-brand mb-2">Observación</p>
                 {character.studyQuestions.observation.map((q, i) => (
-                  <p key={i} className="text-sm text-gray-400 mb-1">• {q}</p>
+                  <p key={i} className="text-sm text-muted mb-1">• {q}</p>
                 ))}
               </div>
               <div>
-                <p className="text-xs font-bold text-gray-300 mb-2">Interpretación</p>
+                <p className="text-xs font-bold text-ink-2 mb-2">Interpretación</p>
                 {character.studyQuestions.interpretation.map((q, i) => (
-                  <p key={i} className="text-sm text-gray-400 mb-1">• {q}</p>
+                  <p key={i} className="text-sm text-muted mb-1">• {q}</p>
                 ))}
               </div>
               <div>
-                <p className="text-xs font-bold text-gray-300 mb-2">Aplicación</p>
+                <p className="text-xs font-bold text-ink-2 mb-2">Aplicación</p>
                 {character.studyQuestions.application.map((q, i) => (
-                  <p key={i} className="text-sm text-gray-400 mb-1">• {q}</p>
+                  <p key={i} className="text-sm text-muted mb-1">• {q}</p>
                 ))}
               </div>
             </div>
@@ -273,13 +269,13 @@ function StudyPage({ character, onBack }: { character: BibleCharacter; onBack: (
               { key: 'prayer',               label: 'Mi oración personal' },
             ] as { key: keyof BibleStudyReflection; label: string }[]).map(field => (
               <div key={field.key} className="space-y-1.5">
-                <label className="text-xs font-medium text-gray-400">{field.label}</label>
+                <label className="text-xs font-medium text-muted">{field.label}</label>
                 <textarea
                   rows={3}
                   value={reflection[field.key]}
                   onChange={e => setReflection(r => ({ ...r, [field.key]: e.target.value }))}
                   placeholder="Escribe aquí…"
-                  className="w-full rounded-xl bg-[#111] border border-white/8 text-sm text-white placeholder-gray-600 px-3 py-2.5 focus:outline-none focus:border-[#EF4444]/40 resize-none leading-relaxed"
+                  className="w-full rounded-xl bg-card border border-line text-sm text-ink placeholder-muted px-3 py-2.5 focus:outline-none focus:border-brand/40 resize-none leading-relaxed"
                 />
               </div>
             ))}
@@ -289,34 +285,34 @@ function StudyPage({ character, onBack }: { character: BibleCharacter; onBack: (
         {tab === 'finalizar' && (
           <motion.div key="finalizar" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
             {saved ? (
-              <div className="rounded-2xl border border-[#EF4444]/25 bg-[#EF4444]/5 p-6 text-center space-y-3">
-                <CheckCircle2 size={40} className="text-[#EF4444] mx-auto" />
-                <p className="text-lg font-black text-white">¡Estudio completado!</p>
-                <p className="text-sm text-gray-400">Tu reflexión ha sido guardada.</p>
+              <div className="rounded-2xl border border-brand/25 bg-brand/5 p-6 text-center space-y-3">
+                <CheckCircle2 size={40} className="text-brand mx-auto" />
+                <p className="text-lg font-bold text-ink">¡Estudio completado!</p>
+                <p className="text-sm text-muted">Tu reflexión ha sido guardada.</p>
                 <Button onClick={onBack} variant="secondary">Volver al dashboard</Button>
               </div>
             ) : (
               <>
-                <div className="rounded-2xl border border-white/8 bg-[#111] p-5 space-y-3">
-                  <p className="text-sm font-bold text-white">Resumen del estudio</p>
+                <div className="rounded-2xl border border-line bg-card p-5 space-y-3">
+                  <p className="text-sm font-bold text-ink">Resumen del estudio</p>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-white/5 p-3 text-center">
-                      <p className="text-lg font-black text-white">{passagesRead.length}</p>
-                      <p className="text-[11px] text-gray-500">Pasajes leídos</p>
+                    <div className="rounded-xl bg-fill p-3 text-center">
+                      <p className="text-lg font-bold text-ink">{passagesRead.length}</p>
+                      <p className="text-xs text-muted">Pasajes leídos</p>
                     </div>
-                    <div className="rounded-xl bg-white/5 p-3 text-center">
-                      <p className="text-lg font-black text-white">
+                    <div className="rounded-xl bg-fill p-3 text-center">
+                      <p className="text-lg font-bold text-ink">
                         {Object.values(reflection).filter(v => v.trim().length > 0).length}/6
                       </p>
-                      <p className="text-[11px] text-gray-500">Reflexiones</p>
+                      <p className="text-xs text-muted">Reflexiones</p>
                     </div>
                   </div>
                 </div>
                 {/* Lessons */}
-                <div className="rounded-2xl border border-white/8 bg-[#111] p-5 space-y-2">
-                  <p className="text-[10px] font-black tracking-[0.3em] text-gray-500 uppercase">Lecciones del personaje</p>
+                <div className="rounded-2xl border border-line bg-card p-5 space-y-2">
+                  <p className="text-xs font-bold text-muted ">Lecciones del personaje</p>
                   {character.lessons.map((l, i) => (
-                    <p key={i} className="text-sm text-gray-300 flex gap-2"><span className="text-[#EF4444] shrink-0">•</span>{l}</p>
+                    <p key={i} className="text-sm text-ink-2 flex gap-2"><span className="text-brand shrink-0">•</span>{l}</p>
                   ))}
                 </div>
                 <Button size="lg" className="w-full" onClick={handleComplete}
@@ -324,7 +320,7 @@ function StudyPage({ character, onBack }: { character: BibleCharacter; onBack: (
                   <Save size={16} /> Guardar y completar estudio
                 </Button>
                 {passagesRead.length === 0 && (
-                  <p className="text-xs text-gray-500 text-center">Marca al menos un pasaje para completar el estudio</p>
+                  <p className="text-xs text-muted text-center">Marca al menos un pasaje para completar el estudio</p>
                 )}
               </>
             )}
@@ -353,12 +349,12 @@ function LibraryPage({ onSelect }: { onSelect: (char: BibleCharacter) => void })
     <div className="space-y-4">
       <div className="flex gap-2">
         <div className="flex-1 relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Buscar personaje…"
-            className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#111] border border-white/8 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#EF4444]/40"
+            className="w-full h-9 pl-8 pr-3 rounded-xl bg-card border border-line text-sm text-ink placeholder-muted focus:outline-none focus:border-brand/40"
           />
         </div>
       </div>
@@ -367,13 +363,13 @@ function LibraryPage({ onSelect }: { onSelect: (char: BibleCharacter) => void })
       <div className="flex gap-1.5 flex-wrap">
         <button onClick={() => setFilter('all')}
           className={cn('px-3 py-1 rounded-lg text-xs font-medium transition-all',
-            filter === 'all' ? 'bg-[#EF4444] text-white' : 'bg-white/5 text-gray-500 hover:text-gray-300 border border-white/8')}>
+            filter === 'all' ? 'bg-accent text-white' : 'bg-fill text-muted hover:text-ink-2 border border-line')}>
           Todos
         </button>
         {BIBLE_CATEGORIES.map(cat => (
           <button key={cat.id} onClick={() => setFilter(cat.id)}
             className={cn('px-3 py-1 rounded-lg text-xs font-medium transition-all',
-              filter === cat.id ? 'bg-[#EF4444] text-white' : 'bg-white/5 text-gray-500 hover:text-gray-300 border border-white/8')}>
+              filter === cat.id ? 'bg-accent text-white' : 'bg-fill text-muted hover:text-ink-2 border border-line')}>
             {cat.emoji} {cat.label}
           </button>
         ))}
@@ -385,19 +381,19 @@ function LibraryPage({ onSelect }: { onSelect: (char: BibleCharacter) => void })
           const isFav = favoriteCharacters.includes(char.id)
           return (
             <motion.div key={char.id} layout
-              className="rounded-2xl border border-white/8 bg-[#111] p-4 flex items-center gap-3 group">
+              className="rounded-2xl border border-line bg-card p-4 flex items-center gap-3 group">
               <span className="text-2xl shrink-0">{char.emoji}</span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-bold text-white truncate">{char.name}</p>
-                  {isStudied && <CheckCircle2 size={13} className="text-[#EF4444] shrink-0" />}
+                  <p className="text-sm font-bold text-ink truncate">{char.name}</p>
+                  {isStudied && <CheckCircle2 size={13} className="text-brand shrink-0" />}
                 </div>
-                <p className="text-xs text-gray-500 truncate">{char.era}</p>
+                <p className="text-xs text-muted truncate">{char.era}</p>
                 <div className="flex gap-1 mt-1 flex-wrap">
                   {char.categories.slice(0, 2).map(cat => {
                     const meta = BIBLE_CATEGORIES.find(c => c.id === cat)
                     return meta ? (
-                      <span key={cat} className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/8 text-gray-400">
+                      <span key={cat} className="text-xs px-2 py-0.5 rounded-full bg-fill border border-line text-muted">
                         {meta.label}
                       </span>
                     ) : null
@@ -405,12 +401,12 @@ function LibraryPage({ onSelect }: { onSelect: (char: BibleCharacter) => void })
                 </div>
               </div>
               <div className="flex gap-1 shrink-0">
-                <button onClick={() => toggleFavorite(char.id)}
-                  className="p-2 rounded-lg hover:bg-white/5 transition-colors">
-                  <Heart size={14} className={cn(isFav ? 'text-[#EF4444] fill-[#EF4444]' : 'text-gray-600')} />
+                <button aria-label="Favorito" onClick={() => toggleFavorite(char.id)}
+                  className="p-2 rounded-lg hover:bg-fill transition-colors">
+                  <Heart size={14} className={cn(isFav ? 'text-brand fill-brand' : 'text-muted')} />
                 </button>
                 <button onClick={() => onSelect(char)}
-                  className="px-3 py-1.5 rounded-xl bg-[#EF4444]/10 text-[#EF4444] text-xs font-bold hover:bg-[#EF4444]/20 transition-colors">
+                  className="px-3 py-1.5 rounded-xl bg-brand/10 text-brand text-xs font-bold hover:bg-brand/20 transition-colors">
                   {isStudied ? 'Repasar' : 'Estudiar'}
                 </button>
               </div>
@@ -432,7 +428,7 @@ function HistoryPage() {
     return (
       <div className="text-center py-14 space-y-2">
         <div className="text-5xl">📖</div>
-        <p className="text-gray-500 text-sm">Aún no tienes estudios completados.</p>
+        <p className="text-muted text-sm">Aún no tienes estudios completados.</p>
       </div>
     )
   }
@@ -444,22 +440,22 @@ function HistoryPage() {
         if (!char) return null
         const reflectionCount = Object.values(session.reflection).filter(v => v.trim().length > 0).length
         return (
-          <div key={session.id} className="rounded-2xl border border-white/8 bg-[#111] p-4 space-y-2">
+          <div key={session.id} className="rounded-2xl border border-line bg-card p-4 space-y-2">
             <div className="flex items-center gap-3">
               <span className="text-xl">{char.emoji}</span>
               <div className="flex-1">
-                <p className="text-sm font-bold text-white">{char.name}</p>
-                <p className="text-xs text-gray-500">
-                  {format(new Date(session.date), "d 'de' MMMM, yyyy", { locale: es })}
+                <p className="text-sm font-bold text-ink">{char.name}</p>
+                <p className="text-xs text-muted">
+                  {format(parseDay(session.date), "d 'de' MMMM, yyyy", { locale: es })}
                 </p>
               </div>
-              <div className="text-right text-xs text-gray-500">
+              <div className="text-right text-xs text-muted">
                 <p>{session.durationMin} min</p>
                 <p>{session.passagesRead.length} pasajes</p>
               </div>
             </div>
             {reflectionCount > 0 && (
-              <p className="text-xs text-gray-500 pl-8 line-clamp-2">
+              <p className="text-xs text-muted pl-8 line-clamp-2">
                 {session.reflection.learned || session.reflection.application}
               </p>
             )}
@@ -500,10 +496,10 @@ export default function BiblicalPage() {
       {/* Header */}
       <motion.div variants={fadeUp} className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
             📜 Personajes Bíblicos
           </h1>
-          <p className="text-sm text-gray-500 mt-0.5">Conoce a los hombres y mujeres de la Biblia</p>
+          <p className="text-sm text-muted mt-0.5">Conoce a los hombres y mujeres de la Biblia</p>
         </div>
         {todayChar && (
           <Button size="sm" variant="secondary" onClick={() => setStudyChar(todayChar)}>
@@ -513,11 +509,11 @@ export default function BiblicalPage() {
       </motion.div>
 
       {/* Tabs */}
-      <motion.div variants={fadeUp} className="flex gap-1 p-1 rounded-xl bg-[#111] border border-white/8">
+      <motion.div variants={fadeUp} className="flex gap-1 p-1 rounded-xl bg-card border border-line">
         {([['dashboard', '🎯 Dashboard'], ['biblioteca', '📚 Biblioteca'], ['historial', '📋 Historial']] as [MainTab, string][]).map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)}
             className={cn('flex-1 py-2 rounded-lg text-xs font-medium transition-all',
-              tab === id ? 'bg-[#EF4444] text-white' : 'text-gray-500 hover:text-gray-300')}>
+              tab === id ? 'bg-accent text-white' : 'text-muted hover:text-ink-2')}>
             {label}
           </button>
         ))}
@@ -533,52 +529,52 @@ export default function BiblicalPage() {
               { label: 'Racha',      value: `${streak}d`,   icon: '🔥' },
               { label: 'Tiempo',     value: totalMin >= 60 ? `${Math.floor(totalMin/60)}h` : `${totalMin}m`, icon: '⏱️' },
             ].map(s => (
-              <div key={s.label} className="rounded-2xl border border-white/8 bg-[#111] p-4 text-center">
+              <div key={s.label} className="rounded-2xl border border-line bg-card p-4 text-center">
                 <p className="text-2xl">{s.icon}</p>
-                <p className="text-xl font-black text-white mt-1">{s.value}</p>
-                <p className="text-[11px] text-gray-500">{s.label}</p>
+                <p className="text-xl font-bold text-ink mt-1">{s.value}</p>
+                <p className="text-xs text-muted">{s.label}</p>
               </div>
             ))}
           </div>
 
           {/* Today's character */}
-          <div className="rounded-2xl border border-white/10 bg-[#111] p-5 space-y-4">
-            <p className="text-[10px] font-black tracking-[0.3em] text-[#EF4444] uppercase">Personaje del día</p>
+          <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
+            <p className="text-xs font-bold text-brand ">Personaje del día</p>
             {todayChar ? (
               <div className="flex items-center gap-4">
                 <span className="text-4xl">{todayChar.emoji}</span>
                 <div className="flex-1">
-                  <p className="text-lg font-black text-white">{todayChar.name}</p>
-                  <p className="text-xs text-gray-500">{todayChar.era}</p>
-                  <p className="text-sm text-gray-400 mt-1 line-clamp-2">{todayChar.summary}</p>
+                  <p className="text-lg font-bold text-ink">{todayChar.name}</p>
+                  <p className="text-xs text-muted">{todayChar.era}</p>
+                  <p className="text-sm text-muted mt-1 line-clamp-2">{todayChar.summary}</p>
                 </div>
               </div>
             ) : (
-              <p className="text-gray-500 text-sm">Gira la ruleta para descubrir el personaje de hoy</p>
+              <p className="text-muted text-sm">Gira la ruleta para descubrir el personaje de hoy</p>
             )}
           </div>
 
           {/* Wheel */}
-          <div className="rounded-2xl border border-white/8 bg-[#111] p-6">
-            <p className="text-[10px] font-black tracking-[0.3em] text-gray-500 uppercase text-center mb-6">Ruleta</p>
+          <div className="rounded-2xl border border-line bg-card p-6">
+            <p className="text-xs font-bold text-muted text-center mb-6">Ruleta</p>
             <SpinWheel onResult={setStudyChar} />
           </div>
 
           {/* Recent */}
           {completed.length > 0 && (
             <div className="space-y-2">
-              <p className="text-[10px] font-black tracking-[0.3em] text-gray-500 uppercase">Últimos estudios</p>
+              <p className="text-xs font-bold text-muted ">Últimos estudios</p>
               {completed.slice(-3).reverse().map(session => {
                 const char = BIBLE_CHARACTERS.find(c => c.id === session.characterId)
                 if (!char) return null
                 return (
-                  <div key={session.id} className="rounded-xl border border-white/8 bg-[#111] p-3 flex items-center gap-3">
+                  <div key={session.id} className="rounded-xl border border-line bg-card p-3 flex items-center gap-3">
                     <span>{char.emoji}</span>
                     <div className="flex-1">
-                      <p className="text-sm font-bold text-white">{char.name}</p>
-                      <p className="text-xs text-gray-500">{session.date}</p>
+                      <p className="text-sm font-bold text-ink">{char.name}</p>
+                      <p className="text-xs text-muted">{session.date}</p>
                     </div>
-                    <CheckCircle2 size={15} className="text-[#EF4444]" />
+                    <CheckCircle2 size={15} className="text-brand" />
                   </div>
                 )
               })}

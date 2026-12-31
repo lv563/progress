@@ -18,36 +18,24 @@ import {
   DndContext, DragEndEvent, DragOverlay, DragStartEvent,
   PointerSensor, useSensor, useSensors, useDroppable, useDraggable,
 } from '@dnd-kit/core'
+import { dayOf, localDate, parseDay } from '@/lib/utils/localDate'
 
 const STATUS_COLS: { id: TaskStatus; label: string; color: string; icon: string }[] = [
-  { id: 'todo',        label: 'Por hacer',   color: '#555555', icon: '○' },
-  { id: 'in-progress', label: 'En progreso', color: '#AAAAAA', icon: '◐' },
-  { id: 'review',      label: 'En revisión', color: '#CCCCCC', icon: '◑' },
-  { id: 'done',        label: 'Completado',  color: '#FFFFFF', icon: '●' },
+  { id: 'todo',        label: 'Por hacer',   color: 'var(--muted)', icon: '○' },
+  { id: 'in-progress', label: 'En progreso', color: 'var(--muted)', icon: '◐' },
+  { id: 'review',      label: 'En revisión', color: 'var(--ink-2)', icon: '◑' },
+  { id: 'done',        label: 'Completado',  color: 'var(--ink)', icon: '●' },
 ]
 
 const PRIORITY_META: Record<TaskPriority, { label: string; color: string; dot: string }> = {
-  p0: { label: 'Urgente', color: '#EF4444', dot: '#EF4444' },
-  p1: { label: 'Alta',    color: '#CCCCCC', dot: '#CCCCCC' },
-  p2: { label: 'Media',   color: '#888888', dot: '#888888' },
-  p3: { label: 'Baja',    color: '#555555', dot: '#555555' },
+  p0: { label: 'Urgente', color: 'var(--danger)', dot: 'var(--danger)' },
+  p1: { label: 'Alta',    color: 'var(--warn)', dot: 'var(--warn)' },
+  p2: { label: 'Media',   color: 'var(--info)', dot: 'var(--info)' },
+  p3: { label: 'Baja',    color: 'var(--muted)', dot: 'var(--muted)' },
 }
 
-const PRIORITY_BADGE: Record<TaskPriority, { label: string; variant: 'red' | 'default' | 'outline' }> = {
-  p0: { label: 'Urgente', variant: 'red' },
-  p1: { label: 'Alta',    variant: 'default' },
-  p2: { label: 'Media',   variant: 'outline' },
-  p3: { label: 'Baja',    variant: 'outline' },
-}
-
-const todayMidnight = () => { const d = new Date(); d.setHours(0,0,0,0); return d }
-
-const isOverdue  = (due?: string) => due ? new Date(due) < todayMidnight() : false
-const isDueToday = (due?: string) => {
-  if (!due) return false
-  const d = new Date(due); d.setHours(0,0,0,0)
-  return d.getTime() === todayMidnight().getTime()
-}
+const isOverdue  = (due?: string) => !!due && dayOf(due) < localDate()
+const isDueToday = (due?: string) => !!due && dayOf(due) === localDate()
 
 type TaskFilter = 'all' | 'today' | 'overdue' | 'done'
 
@@ -71,37 +59,37 @@ function TaskCard({ task, onDelete, onMove, isDragOverlay = false }: {
       <div
         className={cn(
           'group rounded-xl p-3 border transition-all cursor-default',
-          overdue  ? 'border-red-500/30 bg-red-500/8' :
-          dueToday ? 'border-white/15 bg-white/[0.03]' :
-          task.status === 'done' ? 'border-white/6 bg-white/[0.02]' :
-          'border-white/8 bg-white/[0.03] hover:bg-white/5',
+          overdue  ? 'border-danger/30 bg-danger/8' :
+          dueToday ? 'border-line-2 bg-card' :
+          task.status === 'done' ? 'border-line bg-card' :
+          'border-line bg-card hover:border-line-2',
         )}
         style={isDragOverlay ? { boxShadow: '0 20px 60px rgba(0,0,0,0.6)' } : undefined}
       >
         <div className="flex items-start gap-2">
-          <button
+          <button aria-label="Mover tarea"
             {...listeners}
-            className="mt-0.5 text-gray-600 hover:text-gray-400 transition-colors cursor-grab active:cursor-grabbing shrink-0"
+            className="mt-0.5 text-muted hover:text-muted transition-colors cursor-grab active:cursor-grabbing shrink-0"
           >
             <GripVertical size={13} />
           </button>
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-1">
-              <p className={cn('text-sm font-medium leading-snug', task.status === 'done' ? 'text-gray-500 line-through' : 'text-white')}>
+              <p className={cn('text-sm font-medium leading-snug', task.status === 'done' ? 'text-muted line-through' : 'text-ink')}>
                 {task.title}
               </p>
-              <button onClick={onDelete} className="text-gray-400 hover:text-red-400 transition-colors shrink-0 opacity-0 group-hover:opacity-100">
+              <button aria-label="Eliminar" onClick={onDelete} className="text-muted hover:text-danger transition-colors shrink-0 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100">
                 <Trash2 size={11} />
               </button>
             </div>
             {task.description && (
-              <p className="text-xs text-gray-500 mt-1 leading-snug line-clamp-2">{task.description}</p>
+              <p className="text-xs text-muted mt-1 leading-snug line-clamp-2">{task.description}</p>
             )}
             {/* Tags */}
             {task.tags && task.tags.length > 0 && (
               <div className="flex gap-1 mt-1.5 flex-wrap">
                 {task.tags.map(tag => (
-                  <span key={tag} className="text-[9px] px-1.5 py-0.5 rounded-full bg-white/8 text-gray-400">
+                  <span key={tag} className="text-xs px-1.5 py-0.5 rounded-full bg-fill text-muted">
                     #{tag}
                   </span>
                 ))}
@@ -111,13 +99,13 @@ function TaskCard({ task, onDelete, onMove, isDragOverlay = false }: {
               {/* Priority dot */}
               <div className="flex items-center gap-1">
                 <div className="w-1.5 h-1.5 rounded-full" style={{ background: pm.dot }} />
-                <span className="text-[10px]" style={{ color: pm.color }}>{pm.label}</span>
+                <span className="text-xs" style={{ color: pm.color }}>{pm.label}</span>
               </div>
               {task.dueDate && (
-                <span className={cn('text-[10px] flex items-center gap-0.5', overdue ? 'text-red-400' : dueToday ? 'text-gray-300' : 'text-gray-500')}>
+                <span className={cn('text-xs flex items-center gap-0.5', overdue ? 'text-danger' : dueToday ? 'text-ink-2' : 'text-muted')}>
                   {overdue ? <AlertTriangle size={9} /> : <Calendar size={9} />}
                   {overdue ? 'Vencido · ' : dueToday ? 'Hoy · ' : ''}
-                  {new Date(task.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                  {parseDay(task.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
                 </span>
               )}
             </div>
@@ -125,17 +113,17 @@ function TaskCard({ task, onDelete, onMove, isDragOverlay = false }: {
             {task.status !== 'done' && (
               <div className="flex gap-2 mt-2">
                 {task.status === 'todo' && (
-                  <button onClick={() => onMove('in-progress')} className="text-[10px] text-gray-400 hover:text-white transition-colors">
+                  <button onClick={() => onMove('in-progress')} className="text-xs text-muted hover:text-ink transition-colors">
                     → Iniciar
                   </button>
                 )}
                 {task.status === 'in-progress' && (
-                  <button onClick={() => onMove('review')} className="text-[10px] text-gray-400 hover:text-white transition-colors">
+                  <button onClick={() => onMove('review')} className="text-xs text-muted hover:text-ink transition-colors">
                     → Revisión
                   </button>
                 )}
                 {(task.status === 'in-progress' || task.status === 'review') && (
-                  <button onClick={() => onMove('done')} className="text-[10px] text-gray-400 hover:text-white transition-colors">
+                  <button onClick={() => onMove('done')} className="text-xs text-muted hover:text-ink transition-colors">
                     ✓ Completar
                   </button>
                 )}
@@ -156,8 +144,8 @@ function DroppableColumn({ id, color, label, icon, count, children }: {
     <div>
       <div className="flex items-center gap-2 mb-3 px-1">
         <span className="text-sm font-bold" style={{ color }}>{icon}</span>
-        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{label}</span>
-        <span className="ml-auto text-xs font-mono px-1.5 py-0.5 rounded-md bg-white/5 text-gray-500">{count}</span>
+        <span className="text-xs font-semibold text-muted ">{label}</span>
+        <span className="ml-auto text-xs font-mono px-1.5 py-0.5 rounded-md bg-fill text-muted">{count}</span>
       </div>
       <div
         ref={setNodeRef}
@@ -165,7 +153,7 @@ function DroppableColumn({ id, color, label, icon, count, children }: {
           'min-h-[120px] space-y-2 rounded-xl p-2 transition-colors',
           isOver ? 'ring-1 ring-inset' : ''
         )}
-        style={isOver ? { background: `${color}0A`, outline: `1px solid ${color}40` } : undefined}
+        style={isOver ? { background: `color-mix(in srgb, ${color} 4%, transparent)`, outline: `1px solid color-mix(in srgb, ${color} 25%, transparent)` } : undefined}
       >
         {children}
       </div>
@@ -265,10 +253,10 @@ export default function TasksPage() {
   const activeTask = activeId ? tasks.find(t => t.id === activeId) : null
 
   const FILTER_TABS: { id: TaskFilter; label: string; count: number; color: string }[] = [
-    { id: 'all',     label: 'Todas',     count: stats.total,      color: '#94A3B8' },
-    { id: 'today',   label: 'Hoy',       count: stats.dueToday,   color: '#EF4444' },
-    { id: 'overdue', label: 'Vencidas',  count: stats.overdue,    color: '#EF4444' },
-    { id: 'done',    label: 'Completadas', count: stats.done,     color: '#FFFFFF' },
+    { id: 'all',     label: 'Todas',     count: stats.total,      color: 'var(--muted)' },
+    { id: 'today',   label: 'Hoy',       count: stats.dueToday,   color: 'var(--brand)' },
+    { id: 'overdue', label: 'Vencidas',  count: stats.overdue,    color: 'var(--danger)' },
+    { id: 'done',    label: 'Completadas', count: stats.done,     color: 'var(--ink)' },
   ]
 
   return (
@@ -276,15 +264,15 @@ export default function TasksPage() {
 
       {/* Header */}
       <motion.div variants={fadeUp} className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-black text-white flex items-center gap-2">
-          <CheckSquare size={24} className="text-[#EF4444]" /> Tareas
+        <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+          <CheckSquare size={24} className="text-brand" /> Tareas
         </h1>
         <div className="flex items-center gap-2">
-          <div className="flex gap-1 p-1 rounded-lg bg-white/5 border border-white/8">
-            <button onClick={() => setView('kanban')} className={cn('p-1.5 rounded-md transition-all', view === 'kanban' ? 'bg-white/10 text-white shadow-sm' : 'text-gray-500 hover:text-gray-300')}>
+          <div className="flex gap-1 p-1 rounded-lg bg-fill border border-line">
+            <button aria-label="Ver como tablero" onClick={() => setView('kanban')} className={cn('p-1.5 rounded-md transition-all', view === 'kanban' ? 'bg-fill-2 text-ink shadow-sm' : 'text-muted hover:text-ink-2')}>
               <Kanban size={14} />
             </button>
-            <button onClick={() => setView('list')} className={cn('p-1.5 rounded-md transition-all', view === 'list' ? 'bg-white/10 text-white shadow-sm' : 'text-gray-500 hover:text-gray-300')}>
+            <button aria-label="Ver como lista" onClick={() => setView('list')} className={cn('p-1.5 rounded-md transition-all', view === 'list' ? 'bg-fill-2 text-ink shadow-sm' : 'text-muted hover:text-ink-2')}>
               <List size={14} />
             </button>
           </div>
@@ -297,18 +285,18 @@ export default function TasksPage() {
       {/* Stats row */}
       <motion.div variants={fadeUp} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: 'Pendientes',  value: stats.total,      color: '#94A3B8', icon: <Clock size={14}/> },
-          { label: 'En progreso', value: stats.inProgress, color: '#00D4B8', icon: <TrendingUp size={14}/> },
-          { label: 'Completadas', value: stats.done,       color: '#FFFFFF', icon: <CheckSquare size={14}/> },
-          { label: 'Vencidas',    value: stats.overdue,    color: '#EF4444', icon: <AlertTriangle size={14}/> },
+          { label: 'Pendientes',  value: stats.total,      color: 'var(--muted)', icon: <Clock size={14}/> },
+          { label: 'En progreso', value: stats.inProgress, color: 'var(--brand)', icon: <TrendingUp size={14}/> },
+          { label: 'Completadas', value: stats.done,       color: 'var(--ink)', icon: <CheckSquare size={14}/> },
+          { label: 'Vencidas',    value: stats.overdue,    color: stats.overdue ? 'var(--danger)' : 'var(--muted)', icon: <AlertTriangle size={14}/> },
         ].map(s => (
-          <div key={s.label} className="rounded-xl border border-white/8 bg-white/[0.03] p-3 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${s.color}15`, color: s.color }}>
+          <div key={s.label} className="rounded-xl border border-line bg-card p-3 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: `color-mix(in srgb, ${s.color} 8%, transparent)`, color: s.color }}>
               {s.icon}
             </div>
             <div>
-              <p className="text-xl font-black text-white tabular-nums">{s.value}</p>
-              <p className="text-[10px] text-gray-500">{s.label}</p>
+              <p className="text-xl font-bold text-ink tabular-nums">{s.value}</p>
+              <p className="text-xs text-muted">{s.label}</p>
             </div>
           </div>
         ))}
@@ -322,24 +310,24 @@ export default function TasksPage() {
             onClick={() => setTaskFilter(f.id)}
             className={cn(
               'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
-              taskFilter === f.id ? 'text-white border' : 'bg-white/5 border border-white/8 text-gray-500 hover:text-gray-300'
+              taskFilter === f.id ? 'text-ink border' : 'bg-fill border border-line text-muted hover:text-ink-2'
             )}
-            style={taskFilter === f.id ? { background: `${f.color}18`, borderColor: `${f.color}40`, color: f.color } : undefined}
+            style={taskFilter === f.id ? { background: `color-mix(in srgb, ${f.color} 9%, transparent)`, borderColor: `color-mix(in srgb, ${f.color} 25%, transparent)`, color: f.color } : undefined}
           >
             {f.label}
             {f.count > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold" style={{ background: `${f.color}25`, color: f.color }}>
+              <span className="px-1.5 py-0.5 rounded-full text-xs font-bold" style={{ background: `color-mix(in srgb, ${f.color} 15%, transparent)`, color: f.color }}>
                 {f.count}
               </span>
             )}
           </button>
         ))}
 
-        <div className="w-px h-5 bg-white/10" />
+        <div className="w-px h-5 bg-fill-2" />
 
         <button
           onClick={() => setSelectedProject('all')}
-          className={cn('px-3 py-1.5 rounded-lg text-xs font-medium transition-all', selectedProject === 'all' ? 'bg-white/8 text-white' : 'text-gray-500 hover:text-gray-300')}
+          className={cn('px-3 py-1.5 rounded-lg text-xs font-medium transition-all', selectedProject === 'all' ? 'bg-fill text-ink' : 'text-muted hover:text-ink-2')}
         >
           <Folder size={11} className="inline mr-1" /> Todos
         </button>
@@ -347,8 +335,8 @@ export default function TasksPage() {
           <button
             key={p.id}
             onClick={() => setSelectedProject(p.id)}
-            className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all', selectedProject === p.id ? 'text-white border' : 'bg-white/5 border border-white/8 text-gray-500 hover:text-gray-300')}
-            style={selectedProject === p.id ? { background: `${p.color}20`, borderColor: `${p.color}40`, color: p.color } : undefined}
+            className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all', selectedProject === p.id ? 'text-ink border' : 'bg-fill border border-line text-muted hover:text-ink-2')}
+            style={selectedProject === p.id ? { background: `color-mix(in srgb, ${p.color} 13%, transparent)`, borderColor: `color-mix(in srgb, ${p.color} 25%, transparent)`, color: p.color } : undefined}
           >
             {p.icon} {p.name}
           </button>
@@ -382,7 +370,7 @@ export default function TasksPage() {
                       ))}
                     </AnimatePresence>
                     {colTasks.length === 0 && (
-                      <div className="py-8 text-center text-gray-600 text-xs rounded-xl border border-dashed border-white/10">
+                      <div className="py-8 text-center text-muted text-xs rounded-xl border border-dashed border-line">
                         Arrastra aquí
                       </div>
                     )}
@@ -406,7 +394,7 @@ export default function TasksPage() {
           {/* Done history view */}
           {taskFilter === 'done' ? (
             groupedDone.length === 0 ? (
-              <div className="text-center py-14 text-gray-400">
+              <div className="text-center py-14 text-muted">
                 <CheckSquare size={32} className="mx-auto mb-2 opacity-30" />
                 <p className="text-sm">Sin tareas completadas</p>
               </div>
@@ -414,27 +402,27 @@ export default function TasksPage() {
               <div className="space-y-5">
                 {groupedDone.map(({ dateStr, date, tasks: doneTasks }) => (
                   <div key={dateStr}>
-                    <p className="text-xs text-gray-400 uppercase tracking-wider font-medium mb-2 px-1">
+                    <p className="text-xs text-muted font-medium mb-2 px-1">
                       {date ? date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) : dateStr}
-                      <span className="ml-2 font-bold text-white/50">{doneTasks.length}</span>
+                      <span className="ml-2 font-bold text-muted">{doneTasks.length}</span>
                     </p>
                     <div className="space-y-1.5">
                       {doneTasks.map(task => (
-                        <div key={task.id} className="flex items-center gap-3 p-3 rounded-xl border border-white/8 bg-white/[0.03]">
-                          <div className="w-5 h-5 rounded-full border-2 border-white/20 bg-white/6 flex items-center justify-center shrink-0">
-                            <span className="text-[8px] text-white/60">✓</span>
+                        <div key={task.id} className="flex items-center gap-3 p-3 rounded-xl border border-line bg-card">
+                          <div className="w-5 h-5 rounded-full border-2 border-line-2 bg-fill flex items-center justify-center shrink-0">
+                            <span className="text-xs text-muted">✓</span>
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm text-gray-500 line-through truncate">{task.title}</p>
+                            <p className="text-sm text-muted line-through truncate">{task.title}</p>
                             {task.completedAt && (
-                              <p className="text-[10px] text-gray-400 mt-0.5">
+                              <p className="text-xs text-muted mt-0.5">
                                 {new Date(task.completedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                               </p>
                             )}
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <div className="w-1.5 h-1.5 rounded-full" style={{ background: PRIORITY_META[task.priority].dot }} />
-                            <button onClick={() => deleteTask(task.id)} className="text-gray-400 hover:text-red-400 transition-colors">
+                            <button aria-label="Eliminar" onClick={() => deleteTask(task.id)} className="text-muted hover:text-danger transition-colors">
                               <Trash2 size={11} />
                             </button>
                           </div>
@@ -456,9 +444,9 @@ export default function TasksPage() {
                     key={task.id}
                     className={cn(
                       'flex items-center gap-3 p-3 rounded-xl border transition-all',
-                      overdue  ? 'border-red-500/30 bg-red-500/8' :
-                      dueToday ? 'border-white/15 bg-white/[0.03]' :
-                      'border-white/8 bg-white/[0.03] hover:bg-white/5'
+                      overdue  ? 'border-danger/30 bg-danger/8' :
+                      dueToday ? 'border-line-2 bg-card' :
+                      'border-line bg-card hover:border-line-2'
                     )}
                   >
                     <button
@@ -467,12 +455,12 @@ export default function TasksPage() {
                       style={{ borderColor: pm.color }}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-white">{task.title}</p>
-                      {task.description && <p className="text-xs text-gray-500 mt-0.5 truncate">{task.description}</p>}
+                      <p className="text-sm text-ink">{task.title}</p>
+                      {task.description && <p className="text-xs text-muted mt-0.5 truncate">{task.description}</p>}
                       {task.tags && task.tags.length > 0 && (
                         <div className="flex gap-1 mt-1">
                           {task.tags.map(tag => (
-                            <span key={tag} className="text-[9px] px-1.5 py-0.5 rounded-full bg-white/8 text-gray-500">#{tag}</span>
+                            <span key={tag} className="text-xs px-1.5 py-0.5 rounded-full bg-fill text-muted">#{tag}</span>
                           ))}
                         </div>
                       )}
@@ -480,12 +468,12 @@ export default function TasksPage() {
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="w-1.5 h-1.5 rounded-full" style={{ background: pm.dot }} />
                       {task.dueDate && (
-                        <span className={cn('text-[10px] flex items-center gap-0.5', overdue ? 'text-red-400' : dueToday ? 'text-gray-300' : 'text-gray-500')}>
+                        <span className={cn('text-xs flex items-center gap-0.5', overdue ? 'text-danger' : dueToday ? 'text-ink-2' : 'text-muted')}>
                           {overdue && <AlertTriangle size={9} />}
-                          {new Date(task.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                          {parseDay(task.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
                         </span>
                       )}
-                      <button onClick={() => deleteTask(task.id)} className="text-gray-400 hover:text-red-400 transition-colors">
+                      <button aria-label="Eliminar" onClick={() => deleteTask(task.id)} className="text-muted hover:text-danger transition-colors">
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -495,14 +483,14 @@ export default function TasksPage() {
               {/* Compact completed section */}
               {filteredTasks.filter(t => t.status === 'done').length > 0 && (
                 <div className="pt-2">
-                  <p className="text-xs text-gray-400 uppercase tracking-wider mb-2 px-1">Completadas</p>
+                  <p className="text-xs text-muted mb-2 px-1">Completadas</p>
                   {filteredTasks.filter(t => t.status === 'done').slice(0, 5).map(task => (
-                    <div key={task.id} className="flex items-center gap-3 p-3 rounded-xl border border-white/6 bg-transparent mb-1.5">
-                      <div className="w-5 h-5 rounded-full border-2 border-white/20 bg-white/6 flex items-center justify-center shrink-0">
-                        <span className="text-[8px] text-white/60">✓</span>
+                    <div key={task.id} className="flex items-center gap-3 p-3 rounded-xl border border-line bg-transparent mb-1.5">
+                      <div className="w-5 h-5 rounded-full border-2 border-line-2 bg-fill flex items-center justify-center shrink-0">
+                        <span className="text-xs text-muted">✓</span>
                       </div>
-                      <p className="text-sm text-gray-400 line-through flex-1 truncate">{task.title}</p>
-                      <button onClick={() => deleteTask(task.id)} className="text-gray-400 hover:text-red-400 transition-colors">
+                      <p className="text-sm text-muted line-through flex-1 truncate">{task.title}</p>
+                      <button aria-label="Eliminar" onClick={() => deleteTask(task.id)} className="text-muted hover:text-danger transition-colors">
                         <Trash2 size={11} />
                       </button>
                     </div>
@@ -510,10 +498,10 @@ export default function TasksPage() {
                 </div>
               )}
               {filteredTasks.filter(t => t.status !== 'done').length === 0 && taskFilter === 'all' && (
-                <div className="text-center py-14 text-gray-400">
+                <div className="text-center py-14 text-muted">
                   <CheckSquare size={32} className="mx-auto mb-2 opacity-30" />
                   <p className="text-sm">¡Sin tareas pendientes!</p>
-                  <button onClick={() => setAddModal(true)} className="text-xs text-red-400 mt-2 hover:text-red-300 transition-colors">
+                  <button onClick={() => setAddModal(true)} className="text-xs text-danger mt-2 hover:text-danger transition-colors">
                     + Agregar tarea
                   </button>
                 </div>
@@ -533,17 +521,17 @@ export default function TasksPage() {
             onChange={e => setNewTask(t => ({ ...t, title: e.target.value }))}
           />
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">Descripción (opcional)</label>
+            <label className="text-xs text-muted mb-1.5 block">Descripción (opcional)</label>
             <textarea
               value={newTask.description}
               onChange={e => setNewTask(t => ({ ...t, description: e.target.value }))}
               placeholder="Detalla lo que necesitas hacer..."
               rows={2}
-              className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-gray-600 outline-none focus:border-white/25 resize-none transition-colors"
+              className="w-full bg-fill border border-line rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-muted outline-none focus:border-line-2 resize-none transition-colors"
             />
           </div>
           <div>
-            <label className="text-sm text-gray-500 font-medium block mb-1.5">Prioridad</label>
+            <label className="text-sm text-muted font-medium block mb-1.5">Prioridad</label>
             <div className="grid grid-cols-4 gap-2">
               {(['p0', 'p1', 'p2', 'p3'] as TaskPriority[]).map(p => {
                 const pm = PRIORITY_META[p]
@@ -551,8 +539,8 @@ export default function TasksPage() {
                   <button
                     key={p}
                     onClick={() => setNewTask(t => ({ ...t, priority: p }))}
-                    className={cn('px-2 py-2 rounded-xl text-xs font-medium transition-all border', newTask.priority === p ? 'border-opacity-40' : 'border-white/8 text-gray-500 hover:text-gray-300')}
-                    style={newTask.priority === p ? { background: `${pm.color}20`, borderColor: `${pm.color}50`, color: pm.color } : undefined}
+                    className={cn('px-2 py-2 rounded-xl text-xs font-medium transition-all border', newTask.priority === p ? 'border-opacity-40' : 'border-line text-muted hover:text-ink-2')}
+                    style={newTask.priority === p ? { background: `color-mix(in srgb, ${pm.color} 13%, transparent)`, borderColor: `color-mix(in srgb, ${pm.color} 31%, transparent)`, color: pm.color } : undefined}
                   >
                     {pm.label}
                   </button>
@@ -562,11 +550,11 @@ export default function TasksPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-sm text-gray-500 font-medium block mb-1.5">Proyecto</label>
+              <label className="text-sm text-muted font-medium block mb-1.5">Proyecto</label>
               <select
                 value={newTask.projectId}
                 onChange={e => setNewTask(t => ({ ...t, projectId: e.target.value }))}
-                className="w-full h-10 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white px-3 focus:outline-none focus:border-white/25"
+                className="w-full h-10 rounded-xl bg-fill border border-line text-sm text-ink px-3 focus:outline-none focus:border-line-2"
               >
                 <option value="">Sin proyecto</option>
                 {projects.map(p => <option key={p.id} value={p.id}>{p.icon} {p.name}</option>)}
@@ -580,12 +568,12 @@ export default function TasksPage() {
             />
           </div>
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">Tags (separados por coma)</label>
+            <label className="text-xs text-muted mb-1.5 block">Tags (separados por coma)</label>
             <input
               value={newTask.tags}
               onChange={e => setNewTask(t => ({ ...t, tags: e.target.value }))}
               placeholder="diseño, backend, urgente"
-              className="w-full h-9 bg-white/[0.04] border border-white/10 rounded-xl px-3 text-sm text-white placeholder:text-gray-600 outline-none focus:border-white/25"
+              className="w-full h-9 bg-fill border border-line rounded-xl px-3 text-sm text-ink placeholder:text-muted outline-none focus:border-line-2"
             />
           </div>
           <div className="flex gap-3 justify-end">

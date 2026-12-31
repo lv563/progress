@@ -17,8 +17,8 @@ export function ProgressRing({
   value,
   size = 80,
   strokeWidth = 6,
-  color = '#7C3AED',
-  trackColor = 'rgba(255,255,255,0.06)',
+  color = 'var(--brand)',
+  trackColor = 'var(--line)',
   children,
   className,
   animate = true,
@@ -45,7 +45,6 @@ export function ProgressRing({
           initial={{ strokeDashoffset: circ }}
           animate={{ strokeDashoffset: animate ? offset : offset }}
           transition={{ duration: 1.2, ease: [0.0, 0.0, 0.2, 1], delay: 0.1 }}
-          style={{ filter: `drop-shadow(0 0 6px ${color}80)` }}
         />
       </svg>
       {children && (

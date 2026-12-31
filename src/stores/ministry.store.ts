@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
 import type { SpiritualPerson, ChurchEvent, Devotional, FollowUpRecord, MessageTemplate } from '@/types'
+import { parseDay } from '@/lib/utils/localDate'
 
 const genId = () => Math.random().toString(36).slice(2, 9)
 
@@ -11,20 +12,6 @@ const DEFAULT_TEMPLATES: MessageTemplate[] = [
   { id: 'ya-respondo', icon: '🙏', name: 'Ya te respondo', body: 'Hola {{nombre}}.\n\nRecibí tu mensaje.\n\nEn unos minutos te responderé con más detalle.\n\n¡Dios te bendiga!' },
   { id: 'discipulado', icon: '📖', name: 'Invitación al discipulado', body: 'Hola {{nombre}}.\n\nQuería recordarte nuestro discipulado.\n\nNos encantaría verte.\n\nSerá un tiempo de crecimiento y comunión.\n\n¡Te esperamos!' },
   { id: 'servicio', icon: '⛪', name: 'Invitación al servicio', body: 'Hola {{nombre}}.\n\nEste domingo tendremos nuestro servicio.\n\nSerá una bendición contar contigo.\n\n¡Nos vemos!' },
-]
-
-const DEMO_PEOPLE: SpiritualPerson[] = [
-  { id: 'sp1', name: 'Carlos Méndez',  phone: '+1234567890', level: 'new-believer', discipleshipProgress: 40, discipleshipStage: 2, lastContact: new Date(Date.now() - 2 * 86400000).toISOString(), nextFollowUp: new Date().toISOString(), followUpType: 'call',     notes: [], createdAt: new Date().toISOString() },
-  { id: 'sp2', name: 'Ana Patricia',   phone: '+0987654321', level: 'growing',      discipleshipProgress: 75, discipleshipStage: 5, lastContact: new Date(Date.now() - 5 * 86400000).toISOString(), nextFollowUp: new Date(Date.now() + 2 * 86400000).toISOString(), followUpType: 'visit', notes: [], createdAt: new Date().toISOString() },
-  { id: 'sp3', name: 'Juan Reyes',     phone: '+1122334455', level: 'growing',      discipleshipProgress: 55, discipleshipStage: 3, lastContact: new Date(Date.now() - 1 * 86400000).toISOString(), nextFollowUp: new Date(Date.now() + 4 * 86400000).toISOString(), followUpType: 'whatsapp', notes: [], createdAt: new Date().toISOString() },
-  { id: 'sp4', name: 'María López',    level: 'mature',      discipleshipProgress: 90, discipleshipStage: 6, lastContact: new Date().toISOString(), followUpType: 'pray', notes: [], createdAt: new Date().toISOString() },
-]
-
-const DEMO_EVENTS: ChurchEvent[] = [
-  { id: 'ev1', title: 'Culto General',      date: new Date(Date.now() + 86400000).toISOString(),     time: '10:00', type: 'service', location: 'Templo Central' },
-  { id: 'ev2', title: 'Grupo de Jóvenes',   date: new Date(Date.now() + 3 * 86400000).toISOString(), time: '19:00', type: 'group',   location: 'Sala B' },
-  { id: 'ev3', title: 'Retiro de Oración',  date: new Date(Date.now() + 4 * 86400000).toISOString(), time: '08:00', type: 'retreat' },
-  { id: 'ev4', title: 'Bautismos',          date: new Date(Date.now() + 6 * 86400000).toISOString(), time: '11:00', type: 'service' },
 ]
 
 interface MinistryStore {
@@ -63,13 +50,13 @@ interface MinistryStore {
 export const useMinistryStore = create<MinistryStore>()(
   persist(
     (set, get) => ({
-      people: DEMO_PEOPLE,
-      events: DEMO_EVENTS,
+      people: [],
+      events: [],
       devotionals: [],
       followUpRecords: [],
       templates: DEFAULT_TEMPLATES,
 
-      _reset: () => set({ people: DEMO_PEOPLE, events: DEMO_EVENTS, devotionals: [], followUpRecords: [], templates: DEFAULT_TEMPLATES }),
+      _reset: () => set({ people: [], events: [], devotionals: [], followUpRecords: [], templates: DEFAULT_TEMPLATES }),
 
       addPerson: (person) => {
         const id = genId()
@@ -135,7 +122,7 @@ export const useMinistryStore = create<MinistryStore>()(
 
       getTodayEvents: () => {
         const today = new Date().toDateString()
-        return get().events.filter(e => new Date(e.date).toDateString() === today)
+        return get().events.filter(e => parseDay(e.date).toDateString() === today)
       },
 
       getPersonFollowUps: (personId) =>
@@ -143,7 +130,7 @@ export const useMinistryStore = create<MinistryStore>()(
 
       getTodayFollowUpsDone: () => {
         const today = new Date().toDateString()
-        return get().followUpRecords.filter(r => new Date(r.date).toDateString() === today)
+        return get().followUpRecords.filter(r => parseDay(r.date).toDateString() === today)
       },
 
       getNoContactPeople: (days) => {

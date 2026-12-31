@@ -113,6 +113,12 @@ export interface Project {
   color: string
   icon: string
   status: 'active' | 'paused' | 'completed' | 'archived'
+  /** Which progress area its tasks count towards (default: business) */
+  kind?: 'business' | 'personal'
+  objective?: string
+  priority?: TaskPriority
+  targetDate?: string      // yyyy-MM-dd
+  completedAt?: string
   tasks: Task[]
   createdAt: string
 }
@@ -190,6 +196,7 @@ export interface BodyMeasurement {
   waist?: number
   hips?: number
   bicep?: number
+  thigh?: number
   notes?: string
 }
 

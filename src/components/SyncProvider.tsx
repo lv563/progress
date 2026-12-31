@@ -1,58 +1,53 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { useAppStore } from '@/stores/app.store'
 import { useSyncStore } from '@/stores/sync.store'
-import { pullFromCloud, pushToCloud } from '@/lib/utils/cloudSync'
+import { pullFromCloud, pushToCloud, setPushListener } from '@/lib/utils/cloudSync'
+import { adoptPulledProfile } from '@/lib/utils/profile'
 import { rehydrateAllStores } from '@/lib/utils/rehydrateStores'
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
   const user        = useAppStore(s => s.user)
   const { setStatus, setLastSync } = useSyncStore()
-  const syncedRef   = useRef(false)
 
   useEffect(() => {
-    if (!user?.id || syncedRef.current) return
-    syncedRef.current = true
+    const id = user?.id
+    if (!id) return
+    let retry: ReturnType<typeof setTimeout> | undefined
 
+    // Read the cloud first, then upload what changed here. Tries again by itself if it fails.
     const sync = async () => {
+      clearTimeout(retry)
       setStatus('syncing')
       try {
-        // 1. Pull from cloud — if there's newer data, write to localStorage and rehydrate
-        const hasNewData = await pullFromCloud(user.id)
-        if (hasNewData) rehydrateAllStores()
-
-        // 2. Push current local data to cloud (ensures cloud is up to date)
-        await pushToCloud(user.id)
-
-        setLastSync(new Date().toISOString())
-      } catch {
-        setStatus('error')
-      }
+        if (await pullFromCloud(id)) { rehydrateAllStores(); adoptPulledProfile() }
+        if (await pushToCloud(id)) return setLastSync(new Date().toISOString())
+      } catch {}
+      setStatus('error')
+      retry = setTimeout(sync, 60_000)
     }
 
     sync()
+    setPushListener(ok => ok ? setLastSync(new Date().toISOString()) : setStatus('error'))
 
-    // Re-push when tab becomes visible again (user switched devices)
     const onVisibility = () => {
-      if (document.visibilityState === 'visible' && user?.id) {
-        setStatus('syncing')
-        pullFromCloud(user.id).then(hasNew => {
-          if (hasNew) rehydrateAllStores()
-          return pushToCloud(user.id)
-        }).then(() => setLastSync(new Date().toISOString()))
-          .catch(() => setStatus('error'))
-      }
+      if (document.visibilityState === 'visible') sync()   // may have been used on another device
+      else pushToCloud(id)   // phones close hidden tabs without warning
     }
 
     // Push immediately before tab closes
     const onBeforeUnload = () => {
-      if (user?.id) pushToCloud(user.id)
+      pushToCloud(id)
     }
 
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('beforeunload', onBeforeUnload)
+    window.addEventListener('online', sync)
     return () => {
+      clearTimeout(retry)
+      window.removeEventListener('online', sync)
+      setPushListener(null)
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('beforeunload', onBeforeUnload)
     }

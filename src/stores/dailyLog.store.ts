@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
+import { localDate } from '@/lib/utils/localDate'
 
 export interface DailyLog {
   date: string           // yyyy-MM-dd
@@ -10,6 +11,7 @@ export interface DailyLog {
   focusMinutes: number
   tasksCompleted: number
   waterGlasses: number
+  waterGoal?: number     // glasses; missing in older logs
   mealsEaten: number
   mealsTarget: number
   gymDone: boolean
@@ -45,14 +47,14 @@ export const useDailyLogStore = create<DailyLogStore>()(
       getWeekLogs: () => {
         const cutoff = new Date()
         cutoff.setDate(cutoff.getDate() - 7)
-        const cutoffStr = cutoff.toISOString().slice(0, 10)
+        const cutoffStr = localDate(cutoff)
         return get().logs.filter(l => l.date >= cutoffStr).sort((a, b) => a.date.localeCompare(b.date))
       },
 
       getYesterdayLog: () => {
         const d = new Date()
         d.setDate(d.getDate() - 1)
-        const yesterday = d.toISOString().slice(0, 10)
+        const yesterday = localDate(d)
         return get().logs.find(l => l.date === yesterday)
       },
     }),

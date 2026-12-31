@@ -29,7 +29,7 @@ export function Modal({ open, onClose, title, children, size = 'md', className }
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 m-0 z-40 bg-black/60 backdrop-blur-sm"
             onClick={onClose}
           />
           <motion.div
@@ -38,19 +38,19 @@ export function Modal({ open, onClose, title, children, size = 'md', className }
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             className={cn(
-              'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50',
-              'w-full bg-[#111] rounded-2xl border border-white/10',
+              'fixed m-0 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50',
+              'w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-card rounded-2xl border border-line',
               sizes[size],
               className
             )}
-            style={{ boxShadow: '0 24px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06)' }}
+            style={{ boxShadow: '0 16px 48px rgba(0,0,0,0.3)' }}
           >
             {title && (
-              <div className="flex items-center justify-between px-5 py-4 border-b border-white/6">
-                <h2 className="text-base font-black text-white">{title}</h2>
-                <button
+              <div className="flex items-center justify-between px-5 py-4 border-b border-line">
+                <h2 className="text-base font-bold text-ink">{title}</h2>
+                <button aria-label="Cerrar"
                   onClick={onClose}
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-500 hover:bg-white/8 hover:text-white transition-colors"
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:bg-fill hover:text-ink transition-colors"
                 >
                   <X size={15} />
                 </button>

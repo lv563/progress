@@ -5,6 +5,8 @@ import { persist } from 'zustand/middleware'
 import { format } from 'date-fns'
 import { userStorage } from '@/lib/utils/userStorage'
 import type { WorkoutSession, BodyMeasurement, Exercise } from '@/types'
+import { dayOf, parseDay } from '@/lib/utils/localDate'
+import type { RoutineLevel } from '@/data/workouts'
 
 export type Sex           = 'male' | 'female'
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active'
@@ -174,6 +176,9 @@ interface PhysicalStore {
   challenges: Challenge[]
   challengeLogs: ChallengeEntry[]
   programStartDate: string
+  routineLevel: RoutineLevel
+  setRoutineLevel: (l: RoutineLevel) => void
+  removeMeasurement: (id: string) => void
 
   updateUserProfile: (u: Partial<UserProfile>) => void
   setProgramStartDate: (date: string) => void
@@ -208,7 +213,6 @@ interface PhysicalStore {
   getTodayWorkout: () => WorkoutSession | undefined
   getWeekSessions: () => WorkoutSession[]
   getLatestMeasurement: () => BodyMeasurement | undefined
-  resetDaily: () => void
   _reset: () => void
 }
 
@@ -229,8 +233,11 @@ export const usePhysicalStore = create<PhysicalStore>()(
       challenges: [],
       challengeLogs: [],
       programStartDate: '',
+      routineLevel: 'completa',
+      setRoutineLevel: (routineLevel) => set({ routineLevel }),
+      removeMeasurement: (id) => set(s => ({ measurements: s.measurements.filter(m => m.id !== id) })),
 
-      _reset: () => set({ exercises: DEFAULT_EXERCISES, workoutSessions: [], measurements: [], completedDates: [], weeklyPlan: {}, userProfile: DEFAULT_PROFILE, mealLogs: [], waterLogs: {}, mealCountLogs: {}, mealGoal: 5, waterConfig: { goalLiters: 2.5, containerMl: 500 }, challenges: [], challengeLogs: [], programStartDate: '' }),
+      _reset: () => set({ exercises: DEFAULT_EXERCISES, workoutSessions: [], measurements: [], completedDates: [], weeklyPlan: {}, userProfile: DEFAULT_PROFILE, mealLogs: [], waterLogs: {}, mealCountLogs: {}, mealGoal: 5, waterConfig: { goalLiters: 2.5, containerMl: 500 }, challenges: [], challengeLogs: [], programStartDate: '', routineLevel: 'completa' }),
 
       updateUserProfile: (u) => set(s => ({ userProfile: { ...s.userProfile, ...u } })),
       setProgramStartDate: (date) => set({ programStartDate: date }),
@@ -240,7 +247,7 @@ export const usePhysicalStore = create<PhysicalStore>()(
       deleteWorkout: (id) => set(s => ({ workoutSessions: s.workoutSessions.filter(w => w.id !== id) })),
 
       addMeasurement: (m) => set(s => ({
-        measurements: [...s.measurements, { ...m, id: genId() }].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        measurements: [...s.measurements, { ...m, id: genId() }].sort((a, b) => parseDay(b.date).getTime() - parseDay(a.date).getTime())
       })),
 
       addWater: () => set(s => {
@@ -342,13 +349,14 @@ export const usePhysicalStore = create<PhysicalStore>()(
       },
 
       getDailyTargets: () => {
-        const p = get().userProfile
+        const p = { ...get().userProfile }
+        p.weight = get().getLatestMeasurement()?.weight ?? p.weight
         if (!p.weight || !p.height || !p.age) return { calories: 2500, protein: 165, carbs: 280, fats: 70, fiber: 35, water: 2.5, tmb: 0, maintenance: 2500 }
         const tmb = p.sex === 'male' ? 10 * p.weight + 6.25 * p.height - 5 * p.age + 5 : 10 * p.weight + 6.25 * p.height - 5 * p.age - 161
         const mult = ({ sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9 } as const)[p.activityLevel] ?? 1.55
         const maintenance = Math.round(tmb * mult)
-        const calories = p.goal === 'muscle' ? maintenance + 400 : p.goal === 'fat_loss' ? maintenance - 450 : maintenance
-        const protein = Math.round(p.weight * (p.goal === 'muscle' ? 2.2 : p.goal === 'fat_loss' ? 2.0 : 1.8))
+        const calories = p.goal === 'muscle' ? maintenance + 300 : p.goal === 'fat_loss' ? maintenance - 400 : maintenance
+        const protein = Math.round(p.weight * (p.goal === 'muscle' ? 1.8 : p.goal === 'fat_loss' ? 2.0 : 1.6))
         const fats = Math.round(calories * 0.28 / 9)
         const carbs = Math.max(0, Math.round((calories - protein * 4 - fats * 9) / 4))
         const water = Math.round(p.weight * 0.038 * 10) / 10
@@ -365,7 +373,7 @@ export const usePhysicalStore = create<PhysicalStore>()(
         const waterLiters = (get().waterLogs[today] ?? 0) * wc.containerMl / 1000
         const waterTarget = wc.goalLiters
         const workoutDone = get().completedDates.includes(today) ||
-          get().workoutSessions.some(s => new Date(s.date).toISOString().slice(0, 10) === today && s.completed)
+          get().workoutSessions.some(s => dayOf(s.date) === today && s.completed)
         const workout = workoutDone ? 30 : 0
         const protein = targets.protein > 0 ? Math.round(Math.min(1, macros.protein / targets.protein) * 30) : 0
         const waterScore = waterTarget > 0 ? Math.round(Math.min(1, waterLiters / waterTarget) * 20) : 0
@@ -377,7 +385,7 @@ export const usePhysicalStore = create<PhysicalStore>()(
 
       getWeeklyStats: () => {
         const now = Date.now(); const weekAgo = now - 7 * 86400000
-        const sessions = get().workoutSessions.filter(s => new Date(s.date).getTime() > weekAgo && s.completed)
+        const sessions = get().workoutSessions.filter(s => parseDay(s.date).getTime() > weekAgo && s.completed)
         const last7 = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return format(d, 'yyyy-MM-dd') })
         const weekLogs = get().mealLogs.filter(m => last7.includes(m.date))
         const dayProtein = last7.map(d => { const items = weekLogs.filter(m => m.date === d).flatMap(m => m.items); return items.reduce((a, i) => a + i.protein, 0) })
@@ -387,21 +395,20 @@ export const usePhysicalStore = create<PhysicalStore>()(
           const dayLogs = get().mealLogs.filter(m => m.date === d)
           const m = dayLogs.flatMap(ml => ml.items).reduce((acc, i) => ({ protein: acc.protein + i.protein, calories: acc.calories + i.calories }), { protein: 0, calories: 0 })
           const t = get().getDailyTargets()
-          const wDone = get().completedDates.includes(d) || get().workoutSessions.some(s => new Date(s.date).toISOString().slice(0, 10) === d && s.completed)
+          const wDone = get().completedDates.includes(d) || get().workoutSessions.some(s => dayOf(s.date) === d && s.completed)
           return wDone && m.protein >= t.protein * 0.9
         }).length
         let streak = 0
         for (const d of last7) {
-          const done = get().completedDates.includes(d) || get().workoutSessions.some(s => new Date(s.date).toISOString().slice(0, 10) === d && s.completed)
+          const done = get().completedDates.includes(d) || get().workoutSessions.some(s => dayOf(s.date) === d && s.completed)
           if (done) streak++; else break
         }
         return { sessions: sessions.length, avgProtein, avgWater: 0, perfectDays, streak }
       },
 
-      getTodayWorkout: () => { const today = new Date().toDateString(); return get().workoutSessions.find(w => new Date(w.date).toDateString() === today) },
-      getWeekSessions: () => { const weekAgo = Date.now() - 7 * 86400000; return get().workoutSessions.filter(w => new Date(w.date).getTime() > weekAgo && w.completed) },
-      getLatestMeasurement: () => get().measurements[0],
-      resetDaily: () => {},
+      getTodayWorkout: () => { const today = new Date().toDateString(); return get().workoutSessions.find(w => parseDay(w.date).toDateString() === today) },
+      getWeekSessions: () => { const weekAgo = Date.now() - 7 * 86400000; return get().workoutSessions.filter(w => parseDay(w.date).getTime() > weekAgo && w.completed) },
+      getLatestMeasurement: () => get().measurements.find(m => m.weight),
     }),
     { name: 'kingdom-physical', storage: userStorage }
   )

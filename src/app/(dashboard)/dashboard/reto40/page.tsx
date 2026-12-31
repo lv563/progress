@@ -3,12 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle2, Circle, Lock, Trophy, Plus, Minus } from 'lucide-react'
-import {
-  useReto40Store, PILLAR_CONFIG, STAGES, RETO_DURATION, BONUS_XP_FULL_DAY,
-  ALL_PILLAR_KEYS,
-  type PillarKey, type RetoDayLog, type CodingSession, type MicroSession,
-  type ConsumoItem, type Reto40Store,
-} from '@/stores/reto40.store'
+import { useReto40Store, PILLAR_CONFIG, STAGES, RETO_DURATION, BONUS_XP_FULL_DAY, ALL_PILLAR_KEYS, type PillarKey, type RetoDayLog, type CodingSession, type ConsumoItem, type Reto40Store } from '@/stores/reto40.store'
 import { useAppStore } from '@/stores/app.store'
 import { usePhysicalStore } from '@/stores/physical.store'
 import { useDailyCommandStore } from '@/stores/dailyCommand.store'
@@ -31,12 +26,12 @@ const staggerParent = {
 // ── Tiny reusables ────────────────────────────────────────────────────────────
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="text-[9px] tracking-[0.4em] font-black uppercase text-white/40 mb-1">{children}</p>
+  return <p className="text-xs font-bold text-muted mb-1">{children}</p>
 }
 
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`border border-white/8 bg-[#111] rounded-2xl p-4 ${className}`}>
+    <div className={`border border-line bg-card rounded-2xl p-4 ${className}`}>
       {children}
     </div>
   )
@@ -46,7 +41,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 
 function ActivationScreen({ onStart }: { onStart: () => void }) {
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white flex flex-col items-center justify-center px-6 py-12">
+    <div className="min-h-screen bg-bg text-ink flex flex-col items-center justify-center px-6 py-12">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -55,30 +50,30 @@ function ActivationScreen({ onStart }: { onStart: () => void }) {
       >
         <div className="text-center mb-8">
           <div className="text-6xl mb-4">🔥</div>
-          <p className="text-[9px] tracking-[0.4em] font-black uppercase text-[#EF4444] mb-2">Kingdom OS</p>
-          <h1 className="text-4xl font-black">RETO</h1>
-          <h1 className="text-4xl font-black text-[#EF4444]">40 DÍAS</h1>
-          <p className="text-white/40 text-sm mt-4 leading-relaxed">
+          <p className="text-xs font-bold text-brand mb-2">Kingdom OS</p>
+          <h1 className="text-4xl font-bold">RETO</h1>
+          <h1 className="text-4xl font-bold text-brand">40 DÍAS</h1>
+          <p className="text-muted text-sm mt-4 leading-relaxed">
             5 hábitos núcleo · 6 etapas · 10 pilares<br />
             Puedes fallar 1 día.{' '}
-            <span className="text-white font-bold">Nunca 2 seguidos.</span>
+            <span className="text-ink font-bold">Nunca 2 seguidos.</span>
           </p>
         </div>
 
         <div className="space-y-2 mb-8">
           {(['fe', 'codigo', 'gym', 'comida', 'redes'] as PillarKey[]).map(k => (
-            <div key={k} className="flex items-center gap-3 bg-white/4 rounded-xl p-3">
+            <div key={k} className="flex items-center gap-3 bg-fill rounded-xl p-3">
               <span className="text-xl">{PILLAR_CONFIG[k].emoji}</span>
               <div className="flex-1">
                 <p className="text-sm font-semibold">{PILLAR_CONFIG[k].label}</p>
-                <p className="text-[10px] text-white/30">{PILLAR_CONFIG[k].description}</p>
+                <p className="text-xs text-muted">{PILLAR_CONFIG[k].description}</p>
               </div>
-              <span className="text-[10px] font-bold text-[#EF4444]">+{PILLAR_CONFIG[k].xp}XP</span>
+              <span className="text-xs font-bold text-brand">+{PILLAR_CONFIG[k].xp}XP</span>
             </div>
           ))}
         </div>
 
-        <p className="text-center text-[10px] text-white/25 mb-6">
+        <p className="text-center text-xs text-muted mb-6">
           31 oct 2026 → 9 dic 2026
         </p>
 
@@ -86,7 +81,7 @@ function ActivationScreen({ onStart }: { onStart: () => void }) {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.97 }}
           onClick={onStart}
-          className="w-full bg-[#EF4444] text-white font-black text-sm tracking-[0.2em] uppercase py-4 rounded-2xl"
+          className="w-full bg-accent text-white font-bold text-sm py-4 rounded-2xl"
         >
           Comenzar el Reto
         </motion.button>
@@ -112,25 +107,25 @@ function PillarRow({
         locked
           ? 'opacity-25 cursor-not-allowed'
           : done
-          ? 'bg-[#EF4444]/10 border border-[#EF4444]/30'
-          : 'bg-white/4 border border-white/8 hover:bg-white/8'
+          ? 'bg-brand/10 border border-brand/30'
+          : 'bg-fill border border-line hover:bg-fill'
       }`}
     >
       <span className="text-lg shrink-0">{locked ? '🔒' : cfg.emoji}</span>
       <div className="flex-1 text-left min-w-0">
-        <p className={`text-sm font-semibold truncate ${done ? 'text-white' : 'text-white/70'}`}>{cfg.label}</p>
-        <p className="text-[10px] text-white/30 truncate">{cfg.description}</p>
+        <p className={`text-sm font-semibold truncate ${done ? 'text-ink' : 'text-muted'}`}>{cfg.label}</p>
+        <p className="text-xs text-muted truncate">{cfg.description}</p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <span className={`text-[10px] font-bold ${done ? 'text-[#EF4444]' : 'text-white/20'}`}>
+        <span className={`text-xs font-bold ${done ? 'text-brand' : 'text-muted'}`}>
           +{cfg.xp}XP
         </span>
         {done ? (
-          <CheckCircle2 size={18} className="text-[#EF4444]" />
+          <CheckCircle2 size={18} className="text-brand" />
         ) : locked ? (
-          <Lock size={16} className="text-white/20" />
+          <Lock size={16} className="text-muted" />
         ) : (
-          <Circle size={18} className="text-white/20" />
+          <Circle size={18} className="text-muted" />
         )}
       </div>
     </motion.button>
@@ -156,21 +151,21 @@ function Heatmap40({
         const isToday = dateStr === today
         const pct = isFuture ? -1 : getCompletionPct(dateStr)
 
-        let bg = 'bg-[#1a1a1a]'
-        if (isFuture) bg = 'bg-[#111]'
-        else if (pct === 100) bg = 'bg-[#EF4444]'
-        else if (pct >= 50) bg = 'bg-[#EF4444]/50'
-        else if (pct > 0) bg = 'bg-[#EF4444]/20'
-        else bg = 'bg-[#1a1a1a]'
+        let bg = 'bg-fill'
+        if (isFuture) bg = 'bg-card'
+        else if (pct === 100) bg = 'bg-accent'
+        else if (pct >= 50) bg = 'bg-brand/50'
+        else if (pct > 0) bg = 'bg-brand/20'
+        else bg = 'bg-fill'
 
         return (
           <div
             key={i}
             title={`Día ${i + 1}${isToday ? ' (hoy)' : ''}: ${isFuture ? 'próximo' : pct < 0 ? 'sin registro' : `${pct}%`}`}
-            className={`aspect-square rounded-sm ${bg} ${isToday ? 'ring-1 ring-white' : ''} relative`}
+            className={`aspect-square rounded-sm ${bg} ${isToday ? 'ring-1 ring-line-2' : ''} relative`}
           >
             {isToday && (
-              <span className="absolute inset-0 flex items-center justify-center text-[7px] font-black text-white/70">
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-muted">
                 {i + 1}
               </span>
             )}
@@ -207,15 +202,15 @@ function HoyTab({
         <motion.div variants={fadeUp}>
           <Card>
             <Label>XP hoy</Label>
-            <p className="text-2xl font-black text-[#EF4444]">
-              {xpToday}<span className="text-xs text-white/30">/{maxXP}</span>
+            <p className="text-2xl font-bold text-brand">
+              {xpToday}<span className="text-xs text-muted">/{maxXP}</span>
             </p>
           </Card>
         </motion.div>
         <motion.div variants={fadeUp}>
           <Card>
             <Label>XP total</Label>
-            <p className="text-2xl font-black text-white">{totalXP}</p>
+            <p className="text-2xl font-bold text-ink">{totalXP}</p>
           </Card>
         </motion.div>
       </div>
@@ -225,13 +220,13 @@ function HoyTab({
           <div className="flex items-center justify-between">
             <div>
               <Label>Etapa actual</Label>
-              <p className="font-bold text-white text-sm">{currentStage.stage}. {currentStage.label}</p>
-              <p className="text-[10px] text-white/30 mt-0.5">Días {currentStage.days}</p>
+              <p className="font-bold text-ink text-sm">{currentStage.stage}. {currentStage.label}</p>
+              <p className="text-xs text-muted mt-0.5">Días {currentStage.days}</p>
             </div>
             {nextStage && (
               <div className="text-right">
-                <p className="text-[9px] text-white/25 uppercase tracking-wider">Próxima</p>
-                <p className="text-xs text-white/40">Día {nextStage.unlockDay}</p>
+                <p className="text-xs text-muted ">Próxima</p>
+                <p className="text-xs text-muted">Día {nextStage.unlockDay}</p>
               </div>
             )}
           </div>
@@ -241,7 +236,7 @@ function HoyTab({
       <motion.div variants={fadeUp}>
         <div className="flex items-center justify-between mb-3">
           <Label>Hábitos de hoy</Label>
-          <span className="text-[10px] text-white/40">{pct}% completado</span>
+          <span className="text-xs text-muted">{pct}% completado</span>
         </div>
         <motion.div variants={staggerParent} initial="initial" animate="animate" className="space-y-2">
           {ALL_PILLAR_KEYS.map(k => (
@@ -292,8 +287,8 @@ function FeTab({ store, today }: { store: Reto40Store; today: string }) {
     <motion.div variants={staggerParent} initial="initial" animate="animate" className="space-y-4">
       <motion.div variants={fadeUp}>
         <Card className="text-center">
-          <p className="text-5xl font-black text-[#EF4444]">{chapter}</p>
-          <p className="text-white/40 text-sm mt-1">Proverbios {chapter}</p>
+          <p className="text-5xl font-bold text-brand">{chapter}</p>
+          <p className="text-muted text-sm mt-1">Proverbios {chapter}</p>
         </Card>
       </motion.div>
 
@@ -304,7 +299,7 @@ function FeTab({ store, today }: { store: Reto40Store; today: string }) {
             value={verse}
             onChange={e => setVerse(e.target.value)}
             placeholder="Escribe el versículo..."
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 resize-none focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mt-1"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted resize-none focus:outline-none focus:ring-1 focus:ring-brand/50 mt-1"
             rows={3}
           />
         </Card>
@@ -317,7 +312,7 @@ function FeTab({ store, today }: { store: Reto40Store; today: string }) {
             value={godSpoke}
             onChange={e => setGodSpoke(e.target.value)}
             placeholder="Una línea que captura lo que Dios te habló..."
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 resize-none focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mt-1"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted resize-none focus:outline-none focus:ring-1 focus:ring-brand/50 mt-1"
             rows={2}
           />
         </Card>
@@ -330,7 +325,7 @@ function FeTab({ store, today }: { store: Reto40Store; today: string }) {
             value={application}
             onChange={e => setApplication(e.target.value)}
             placeholder="Acción concreta para hoy..."
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 resize-none focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mt-1"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted resize-none focus:outline-none focus:ring-1 focus:ring-brand/50 mt-1"
             rows={2}
           />
         </Card>
@@ -341,7 +336,7 @@ function FeTab({ store, today }: { store: Reto40Store; today: string }) {
           whileTap={{ scale: 0.98 }}
           onClick={handleSave}
           className={`w-full py-3 rounded-xl font-bold text-sm transition-colors ${
-            saved ? 'bg-white text-black' : 'bg-[#EF4444] text-white hover:bg-[#d73333]'
+            saved ? 'bg-ink text-bg' : 'bg-accent text-white hover:bg-accent-strong'
           }`}
         >
           {saved ? '✓ Guardado' : 'Guardar reflexión — +20XP'}
@@ -355,11 +350,11 @@ function FeTab({ store, today }: { store: Reto40Store; today: string }) {
             {recentLogs.map(log => (
               <Card key={log.date}>
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-[10px] text-white/40">Proverbios {log.chapter}</p>
-                  <p className="text-[10px] text-white/25">{log.date}</p>
+                  <p className="text-xs text-muted">Proverbios {log.chapter}</p>
+                  <p className="text-xs text-muted">{log.date}</p>
                 </div>
                 {log.godSpoke && (
-                  <p className="text-xs text-white/60 italic">"{log.godSpoke}"</p>
+                  <p className="text-xs text-muted italic">"{log.godSpoke}"</p>
                 )}
               </Card>
             ))}
@@ -403,20 +398,20 @@ function CodigoTab({ store, today }: { store: Reto40Store; today: string }) {
         <motion.div variants={fadeUp}>
           <Card>
             <Label>Horas totales</Label>
-            <p className="text-2xl font-black text-white">{totalHours}h</p>
+            <p className="text-2xl font-bold text-ink">{totalHours}h</p>
           </Card>
         </motion.div>
         <motion.div variants={fadeUp}>
           <Card>
             <Label>Sesiones hoy</Label>
-            <p className="text-2xl font-black text-white">{sessions.length}</p>
+            <p className="text-2xl font-bold text-ink">{sessions.length}</p>
           </Card>
         </motion.div>
       </div>
 
       <motion.div variants={fadeUp}>
-        <Card className="border-[#EF4444]/15 bg-[#EF4444]/5">
-          <p className="text-[10px] text-[#EF4444]/80">
+        <Card className="border-brand/15 bg-brand/5">
+          <p className="text-xs text-brand/80">
             ⚠️ El pilar "Código sin IA" solo se marca si <strong>no</strong> usaste IA para codear. Registro honesto.
           </p>
         </Card>
@@ -431,7 +426,7 @@ function CodigoTab({ store, today }: { store: Reto40Store; today: string }) {
                 key={r}
                 onClick={() => setResource(r)}
                 className={`flex-1 py-2 rounded-lg text-xs font-bold transition-colors ${
-                  resource === r ? 'bg-[#EF4444] text-white' : 'bg-white/8 text-white/50 hover:text-white'
+                  resource === r ? 'bg-accent text-white' : 'bg-fill text-muted hover:text-ink'
                 }`}
               >
                 {r}
@@ -440,18 +435,18 @@ function CodigoTab({ store, today }: { store: Reto40Store; today: string }) {
           </div>
 
           <div className="flex items-center gap-3 mb-3">
-            <p className="text-xs text-white/50 flex-1">Duración</p>
+            <p className="text-xs text-muted flex-1">Duración</p>
             <div className="flex items-center gap-2">
-              <button
+              <button aria-label="Menos"
                 onClick={() => setDuration(d => Math.max(15, d - 15))}
-                className="w-8 h-8 rounded-full bg-white/8 flex items-center justify-center text-white/60 hover:text-white"
+                className="w-8 h-8 rounded-full bg-fill flex items-center justify-center text-muted hover:text-ink"
               >
                 <Minus size={13} />
               </button>
               <span className="text-sm font-bold w-14 text-center">{duration} min</span>
-              <button
+              <button aria-label="Más"
                 onClick={() => setDuration(d => d + 15)}
-                className="w-8 h-8 rounded-full bg-white/8 flex items-center justify-center text-white/60 hover:text-white"
+                className="w-8 h-8 rounded-full bg-fill flex items-center justify-center text-muted hover:text-ink"
               >
                 <Plus size={13} />
               </button>
@@ -462,16 +457,16 @@ function CodigoTab({ store, today }: { store: Reto40Store; today: string }) {
             value={lesson}
             onChange={e => setLesson(e.target.value)}
             placeholder="¿Qué lección / tema?"
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mb-3"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand/50 mb-3"
           />
 
           <div className="flex items-center justify-between mb-3">
-            <p className="text-sm text-white/60">¿Usé IA para codear?</p>
-            <button
+            <p className="text-sm text-muted">¿Usé IA para codear?</p>
+            <button aria-label="Usé IA"
               onClick={() => setUsedAI(v => !v)}
-              className={`w-12 h-6 rounded-full transition-colors relative ${usedAI ? 'bg-[#EF4444]' : 'bg-white/20'}`}
+              className={`w-12 h-6 rounded-full transition-colors relative ${usedAI ? 'bg-accent' : 'bg-fill-2'}`}
             >
-              <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${usedAI ? 'left-7' : 'left-1'}`} />
+              <div className={`absolute top-1 w-4 h-4 rounded-full bg-card transition-all ${usedAI ? 'left-7' : 'left-1'}`} />
             </button>
           </div>
 
@@ -480,7 +475,7 @@ function CodigoTab({ store, today }: { store: Reto40Store; today: string }) {
               value={aiPurpose}
               onChange={e => setAiPurpose(e.target.value)}
               placeholder="¿Para qué? (ej. explicar un concepto)"
-              className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mb-3"
+              className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand/50 mb-3"
             />
           )}
 
@@ -488,7 +483,7 @@ function CodigoTab({ store, today }: { store: Reto40Store; today: string }) {
             value={concept}
             onChange={e => setConcept(e.target.value)}
             placeholder="Explica el concepto principal con tus propias palabras..."
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 resize-none focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mb-3"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted resize-none focus:outline-none focus:ring-1 focus:ring-brand/50 mb-3"
             rows={3}
           />
 
@@ -498,8 +493,8 @@ function CodigoTab({ store, today }: { store: Reto40Store; today: string }) {
             disabled={!lesson.trim() || !concept.trim()}
             className={`w-full py-3 rounded-xl font-bold text-sm transition-colors ${
               saved
-                ? 'bg-white text-black'
-                : 'bg-[#EF4444] text-white hover:bg-[#d73333] disabled:opacity-30 disabled:cursor-not-allowed'
+                ? 'bg-ink text-bg'
+                : 'bg-accent text-white hover:bg-accent-strong disabled:opacity-30 disabled:cursor-not-allowed'
             }`}
           >
             {saved ? '✓ Sesión guardada' : 'Registrar sesión'}
@@ -515,15 +510,15 @@ function CodigoTab({ store, today }: { store: Reto40Store; today: string }) {
               <Card key={s.id}>
                 <div className="flex items-center justify-between mb-1">
                   <p className="text-sm font-semibold truncate flex-1 mr-2">{s.lesson}</p>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                    s.usedAI ? 'bg-[#EF4444]/20 text-[#EF4444]' : 'bg-white/10 text-white/50'
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                    s.usedAI ? 'bg-brand/20 text-brand' : 'bg-fill-2 text-muted'
                   }`}>
                     {s.usedAI ? 'con IA' : 'sin IA'}
                   </span>
                 </div>
-                <p className="text-[10px] text-white/30">{s.resource} · {s.durationMin} min</p>
+                <p className="text-xs text-muted">{s.resource} · {s.durationMin} min</p>
                 {s.concept && (
-                  <p className="text-xs text-white/40 mt-1 italic">"{s.concept}"</p>
+                  <p className="text-xs text-muted mt-1 italic">"{s.concept}"</p>
                 )}
               </Card>
             ))}
@@ -547,27 +542,27 @@ function EtapasTab({ store, dayNum }: { store: Reto40Store; dayNum: number }) {
           const isCurrent = currentStageNum === stage.stage
           return (
             <motion.div key={stage.stage} variants={fadeUp}>
-              <Card className={isCurrent ? 'border-[#EF4444]/40' : ''}>
+              <Card className={isCurrent ? 'border-brand/40' : ''}>
                 <div className="flex items-start gap-3">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-sm font-black ${
-                    isCurrent ? 'bg-[#EF4444] text-white' : isUnlocked ? 'bg-white/20 text-white' : 'bg-white/5 text-white/20'
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-sm font-bold ${
+                    isCurrent ? 'bg-accent text-white' : isUnlocked ? 'bg-fill-2 text-ink' : 'bg-fill text-muted'
                   }`}>
                     {stage.stage}
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className={`font-bold text-sm ${isUnlocked ? 'text-white' : 'text-white/30'}`}>
+                      <p className={`font-bold text-sm ${isUnlocked ? 'text-ink' : 'text-muted'}`}>
                         {stage.label}
                       </p>
                       {isCurrent && (
-                        <span className="text-[9px] bg-[#EF4444]/20 text-[#EF4444] font-bold px-2 py-0.5 rounded-full tracking-wider">
-                          ACTUAL
+                        <span className="text-xs bg-brand/20 text-brand font-bold px-2 py-0.5 rounded-full ">
+                          Actual
                         </span>
                       )}
                     </div>
-                    <p className="text-[10px] text-white/40 mt-0.5">Días {stage.days} · {stage.description}</p>
+                    <p className="text-xs text-muted mt-0.5">Días {stage.days} · {stage.description}</p>
                     {!isUnlocked && (
-                      <p className="text-[9px] text-white/20 mt-1">🔒 Desbloquea en día {stage.unlockDay}</p>
+                      <p className="text-xs text-muted mt-1">🔒 Desbloquea en día {stage.unlockDay}</p>
                     )}
                   </div>
                 </div>
@@ -591,22 +586,22 @@ function EtapasTab({ store, dayNum }: { store: Reto40Store; dayNum: number }) {
             return (
               <div
                 key={k}
-                className={`flex items-center gap-3 p-3 rounded-xl bg-white/4 ${isLocked ? 'opacity-25' : ''}`}
+                className={`flex items-center gap-3 p-3 rounded-xl bg-fill ${isLocked ? 'opacity-25' : ''}`}
               >
                 <span className="text-base">{isLocked ? '🔒' : cfg.emoji}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
-                    <p className="text-xs font-semibold text-white/80 truncate">{cfg.label}</p>
-                    <p className="text-[10px] text-white/40 shrink-0 ml-2">{doneLogs.length}/{eligibleLogs.length}</p>
+                    <p className="text-xs font-semibold text-ink truncate">{cfg.label}</p>
+                    <p className="text-xs text-muted shrink-0 ml-2">{doneLogs.length}/{eligibleLogs.length}</p>
                   </div>
-                  <div className="h-1 bg-white/8 rounded-full overflow-hidden">
+                  <div className="h-1 bg-fill rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#EF4444] rounded-full transition-all"
+                      className="h-full bg-accent rounded-full transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                 </div>
-                <p className="text-xs font-black text-white/40 w-9 text-right shrink-0">{pct}%</p>
+                <p className="text-xs font-bold text-muted w-9 text-right shrink-0">{pct}%</p>
               </div>
             )
           })}
@@ -670,9 +665,9 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
       <motion.div variants={fadeUp}>
         <div className="flex items-center gap-2 mb-3">
           <span className="text-lg">🧠</span>
-          <p className="text-[9px] tracking-[0.4em] font-black uppercase text-white/40">Microaprendizaje</p>
+          <p className="text-xs font-bold text-muted">Microaprendizaje</p>
           {store.microSessions.length > 0 && (
-            <span className="ml-auto text-[10px] text-[#EF4444] font-bold">
+            <span className="ml-auto text-xs text-brand font-bold">
               {store.microSessions.length} sesiones
             </span>
           )}
@@ -688,11 +683,11 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
                   key={t.id}
                   onClick={() => setTopic(t.text)}
                   className={`w-full text-left text-xs px-3 py-2 rounded-lg transition-colors flex items-center gap-2 ${
-                    t.completed ? 'opacity-40 line-through' : 'bg-white/4 hover:bg-white/8'
+                    t.completed ? 'opacity-40 line-through' : 'bg-fill hover:bg-fill'
                   }`}
                 >
-                  <span className="text-white/40">→</span>
-                  <span className="text-white/70">{t.text}</span>
+                  <span className="text-muted">→</span>
+                  <span className="text-muted">{t.text}</span>
                 </button>
               ))}
             </div>
@@ -705,23 +700,23 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
             value={topic}
             onChange={e => setTopic(e.target.value)}
             placeholder="¿Qué vas a aprender? (toca una tarea arriba o escribe)"
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mt-2 mb-3"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand/50 mt-2 mb-3"
           />
 
           <div className="flex items-center gap-3 mb-3">
-            <p className="text-xs text-white/50 flex-1">Duración</p>
+            <p className="text-xs text-muted flex-1">Duración</p>
             <div className="flex items-center gap-2">
-              <button onClick={() => setDuration(d => Math.max(5, d - 5))} className="w-7 h-7 rounded-full bg-white/8 flex items-center justify-center text-white/60 hover:text-white">
+              <button aria-label="Menos" onClick={() => setDuration(d => Math.max(5, d - 5))} className="w-7 h-7 rounded-full bg-fill flex items-center justify-center text-muted hover:text-ink">
                 <Minus size={12} />
               </button>
               <span className="text-sm font-bold w-12 text-center">{duration} min</span>
-              <button onClick={() => setDuration(d => d + 5)} className="w-7 h-7 rounded-full bg-white/8 flex items-center justify-center text-white/60 hover:text-white">
+              <button aria-label="Más" onClick={() => setDuration(d => d + 5)} className="w-7 h-7 rounded-full bg-fill flex items-center justify-center text-muted hover:text-ink">
                 <Plus size={12} />
               </button>
             </div>
           </div>
 
-          <p className="text-[9px] tracking-[0.3em] font-black uppercase text-white/30 mb-2">3 cosas clave que aprendí</p>
+          <p className="text-xs font-bold text-muted mb-2">3 cosas clave que aprendí</p>
           {[
             { val: insight1, set: setInsight1, ph: '1. Concepto o dato importante...' },
             { val: insight2, set: setInsight2, ph: '2. Otra idea relevante...' },
@@ -732,7 +727,7 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
               value={val}
               onChange={e => set(e.target.value)}
               placeholder={ph}
-              className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mb-2"
+              className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand/50 mb-2"
             />
           ))}
 
@@ -740,7 +735,7 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
             value={question}
             onChange={e => setQuestion(e.target.value)}
             placeholder="Una pregunta que me quedó pendiente..."
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mb-3"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand/50 mb-3"
           />
 
           <motion.button
@@ -748,8 +743,8 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
             onClick={handleMicro}
             disabled={!topic.trim() || !insight1.trim()}
             className={`w-full py-3 rounded-xl font-bold text-sm transition-colors ${
-              microSaved ? 'bg-white text-black'
-                : 'bg-[#EF4444] text-white hover:bg-[#d73333] disabled:opacity-30 disabled:cursor-not-allowed'
+              microSaved ? 'bg-ink text-bg'
+                : 'bg-accent text-white hover:bg-accent-strong disabled:opacity-30 disabled:cursor-not-allowed'
             }`}
           >
             {microSaved ? '✓ Sesión guardada — +20XP' : 'Registrar aprendizaje'}
@@ -760,12 +755,12 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
           <div className="mt-3 space-y-2">
             {todayMicro.map(s => (
               <Card key={s.id}>
-                <p className="text-sm font-semibold text-white mb-1">{s.topic}</p>
-                <p className="text-[10px] text-white/30 mb-2">🧠 {s.durationMin} min</p>
+                <p className="text-sm font-semibold text-ink mb-1">{s.topic}</p>
+                <p className="text-xs text-muted mb-2">🧠 {s.durationMin} min</p>
                 {[s.insight1, s.insight2, s.insight3].filter(Boolean).map((ins, i) => (
-                  <p key={i} className="text-xs text-white/50 before:content-['·_'] mb-0.5">{ins}</p>
+                  <p key={i} className="text-xs text-muted before:content-['·_'] mb-0.5">{ins}</p>
                 ))}
-                {s.question && <p className="text-xs text-[#EF4444]/60 mt-1 italic">? {s.question}</p>}
+                {s.question && <p className="text-xs text-brand/60 mt-1 italic">? {s.question}</p>}
               </Card>
             ))}
           </div>
@@ -776,9 +771,9 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
       <motion.div variants={fadeUp}>
         <div className="flex items-center gap-2 mb-3">
           <span className="text-lg">💰</span>
-          <p className="text-[9px] tracking-[0.4em] font-black uppercase text-white/40">Consumo de contenido</p>
+          <p className="text-xs font-bold text-muted">Consumo de contenido</p>
           {todayConsumo.length > 0 && (
-            <span className="ml-auto text-[10px] text-[#EF4444] font-bold">
+            <span className="ml-auto text-xs text-brand font-bold">
               {todayConsumo.length} hoy
             </span>
           )}
@@ -791,8 +786,8 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
               <button
                 key={t}
                 onClick={() => setCType(t)}
-                className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-colors ${
-                  cType === t ? 'bg-[#EF4444] text-white' : 'bg-white/8 text-white/40 hover:text-white'
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  cType === t ? 'bg-accent text-white' : 'bg-fill text-muted hover:text-ink'
                 }`}
               >
                 {t}
@@ -804,20 +799,20 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
             value={cTitle}
             onChange={e => setCTitle(e.target.value)}
             placeholder="Título / nombre del contenido..."
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mb-3"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand/50 mb-3"
           />
           <textarea
             value={cIdea}
             onChange={e => setCIdea(e.target.value)}
             placeholder="Idea principal que me llevo..."
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 resize-none focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mb-3"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted resize-none focus:outline-none focus:ring-1 focus:ring-brand/50 mb-3"
             rows={2}
           />
           <input
             value={cAction}
             onChange={e => setCAction(e.target.value)}
             placeholder="¿Cómo lo aplico? (opcional)"
-            className="w-full bg-white/4 rounded-xl p-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-[#EF4444]/50 mb-3"
+            className="w-full bg-fill rounded-xl p-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-brand/50 mb-3"
           />
 
           <motion.button
@@ -825,8 +820,8 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
             onClick={handleConsumo}
             disabled={!cTitle.trim() || !cIdea.trim()}
             className={`w-full py-3 rounded-xl font-bold text-sm transition-colors ${
-              consumoSaved ? 'bg-white text-black'
-                : 'bg-[#EF4444] text-white hover:bg-[#d73333] disabled:opacity-30 disabled:cursor-not-allowed'
+              consumoSaved ? 'bg-ink text-bg'
+                : 'bg-accent text-white hover:bg-accent-strong disabled:opacity-30 disabled:cursor-not-allowed'
             }`}
           >
             {consumoSaved ? '✓ Registrado — +10XP' : 'Registrar consumo'}
@@ -838,11 +833,11 @@ function AprenderTab({ store, today }: { store: Reto40Store; today: string }) {
             {todayConsumo.map(c => (
               <Card key={c.id}>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] bg-white/10 text-white/50 px-2 py-0.5 rounded-full font-bold">{c.type}</span>
-                  <p className="text-sm font-semibold text-white truncate">{c.title}</p>
+                  <span className="text-xs bg-fill-2 text-muted px-2 py-0.5 rounded-full font-bold">{c.type}</span>
+                  <p className="text-sm font-semibold text-ink truncate">{c.title}</p>
                 </div>
-                <p className="text-xs text-white/50 italic">"{c.keyIdea}"</p>
-                {c.actionToApply && <p className="text-xs text-[#EF4444]/60 mt-1">→ {c.actionToApply}</p>}
+                <p className="text-xs text-muted italic">"{c.keyIdea}"</p>
+                {c.actionToApply && <p className="text-xs text-brand/60 mt-1">→ {c.actionToApply}</p>}
               </Card>
             ))}
           </div>
@@ -864,12 +859,12 @@ function LogrosTab({ store }: { store: Reto40Store }) {
           <div className="flex items-center justify-between">
             <div>
               <Label>Logros desbloqueados</Label>
-              <p className="text-2xl font-black text-white">
+              <p className="text-2xl font-bold text-ink">
                 {unlockedCount}
-                <span className="text-white/30 text-sm">/{store.achievements.length}</span>
+                <span className="text-muted text-sm">/{store.achievements.length}</span>
               </p>
             </div>
-            <Trophy size={28} className="text-[#EF4444]/50" />
+            <Trophy size={28} className="text-brand/50" />
           </div>
         </Card>
       </motion.div>
@@ -877,12 +872,12 @@ function LogrosTab({ store }: { store: Reto40Store }) {
       <div className="grid grid-cols-2 gap-3">
         {store.achievements.map(a => (
           <motion.div key={a.id} variants={fadeUp}>
-            <Card className={`text-center h-full ${a.unlockedAt ? 'border-[#EF4444]/30 bg-[#EF4444]/5' : 'opacity-35'}`}>
+            <Card className={`text-center h-full ${a.unlockedAt ? 'border-brand/30 bg-brand/5' : 'opacity-35'}`}>
               <p className="text-3xl mb-2">{a.icon}</p>
-              <p className="text-xs font-bold text-white leading-tight">{a.label}</p>
-              <p className="text-[9px] text-white/40 mt-1 leading-snug">{a.description}</p>
+              <p className="text-xs font-bold text-ink leading-tight">{a.label}</p>
+              <p className="text-xs text-muted mt-1 leading-snug">{a.description}</p>
               {a.unlockedAt && (
-                <p className="text-[8px] text-[#EF4444] mt-2 font-bold">
+                <p className="text-xs text-brand mt-2 font-bold">
                   {new Date(a.unlockedAt).toLocaleDateString('es', { day: 'numeric', month: 'short' })}
                 </p>
               )}
@@ -949,47 +944,47 @@ export default function Reto40Page() {
   }, [dayLog?.xpEarned, dayNum]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white pb-24">
+    <div className="min-h-screen bg-bg text-ink pb-24">
       {/* Header */}
-      <div className="px-4 pt-6 pb-4 border-b border-white/8">
+      <div className="px-4 pt-6 pb-4 border-b border-line">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[9px] tracking-[0.4em] font-black uppercase text-[#EF4444]">Reto 40 Días</p>
-            <h1 className="text-2xl font-black mt-1">
+            <p className="text-xs font-bold text-brand">Reto 40 Días</p>
+            <h1 className="text-2xl font-bold mt-1">
               DÍA {dayNum}{' '}
-              <span className="text-white/25">/ {RETO_DURATION}</span>
+              <span className="text-muted">/ {RETO_DURATION}</span>
             </h1>
           </div>
           <div className="text-right">
-            <p className="text-[9px] tracking-[0.4em] font-black uppercase text-white/30">Racha</p>
-            <p className="text-2xl font-black">
-              {streak}<span className="text-sm text-white/30">d</span>
+            <p className="text-xs font-bold text-muted">Racha</p>
+            <p className="text-2xl font-bold">
+              {streak}<span className="text-sm text-muted">d</span>
             </p>
           </div>
         </div>
-        <div className="mt-3 h-1.5 bg-white/8 rounded-full overflow-hidden">
+        <div className="mt-3 h-1.5 bg-fill rounded-full overflow-hidden">
           <motion.div
-            className="h-full bg-[#EF4444] rounded-full"
+            className="h-full bg-accent rounded-full"
             initial={{ width: 0 }}
             animate={{ width: `${(dayNum / RETO_DURATION) * 100}%` }}
             transition={{ duration: 0.8 }}
           />
         </div>
-        <p className="mt-1 text-[10px] text-white/25">
+        <p className="mt-1 text-xs text-muted">
           {RETO_DURATION - dayNum} días restantes · {pct}% hoy
         </p>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-white/8 px-4 gap-0.5 overflow-x-auto">
+      <div className="flex border-b border-line px-4 gap-0.5 overflow-x-auto">
         {TABS.map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`py-3 px-3 text-[10px] tracking-[0.25em] font-black uppercase shrink-0 transition-colors border-b-2 -mb-px ${
+            className={`py-3 px-3 text-xs font-bold shrink-0 transition-colors border-b-2 -mb-px ${
               tab === t
-                ? 'text-white border-[#EF4444]'
-                : 'text-white/30 border-transparent hover:text-white/60'
+                ? 'text-ink border-brand'
+                : 'text-muted border-transparent hover:text-muted'
             }`}
           >
             {t}

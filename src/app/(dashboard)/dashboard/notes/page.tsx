@@ -60,7 +60,7 @@ const FONT_SIZES = [
 
 /* ── Note list item ───────────────────────────────────────── */
 function NoteItem({ note, active, onClick }: { note: Note; active: boolean; onClick: () => void }) {
-  const accent = NOTE_ACCENTS[note.color] ?? '#00D4B8'
+  const accent = NOTE_ACCENTS[note.color] ?? 'var(--brand)'
   const preview = stripHtml(note.content)
   return (
     <motion.button
@@ -69,29 +69,29 @@ function NoteItem({ note, active, onClick }: { note: Note; active: boolean; onCl
       className={cn(
         'w-full text-left p-3 rounded-xl border transition-all',
         active
-          ? 'border-cyan-200 bg-cyan-50'
-          : 'border-gray-100 bg-gray-50 hover:bg-gray-100'
+          ? 'border-info/30 bg-info/10'
+          : 'border-line bg-fill hover:bg-fill'
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold text-gray-900 truncate leading-snug">
+        <p className="text-sm font-semibold text-ink truncate leading-snug">
           {note.title || 'Sin título'}
         </p>
         {note.pinned && <Pin size={11} className="shrink-0 mt-0.5" style={{ color: accent }} />}
       </div>
-      <p className="text-xs text-gray-500 mt-1 line-clamp-2 leading-snug">
+      <p className="text-xs text-muted mt-1 line-clamp-2 leading-snug">
         {preview || 'Nota vacía'}
       </p>
       {note.tags.length > 0 && (
         <div className="flex gap-1 mt-1.5 flex-wrap">
           {note.tags.slice(0, 3).map(tag => (
-            <span key={tag} className="text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: `${accent}20`, color: accent }}>
+            <span key={tag} className="text-xs px-1.5 py-0.5 rounded-full" style={{ background: `color-mix(in srgb, ${accent} 13%, transparent)`, color: accent }}>
               #{tag}
             </span>
           ))}
         </div>
       )}
-      <p className="text-[10px] text-gray-400 mt-1.5">
+      <p className="text-xs text-muted mt-1.5">
         {format(new Date(note.updatedAt), "d MMM, HH:mm", { locale: es })}
       </p>
     </motion.button>
@@ -111,8 +111,8 @@ function TBtn({
       className={cn(
         'w-7 h-7 flex items-center justify-center rounded-md text-xs transition-all',
         active
-          ? 'bg-cyan-500/25 text-cyan-300 ring-1 ring-cyan-500/40'
-          : 'text-slate-400 hover:text-white hover:bg-white/[0.08]',
+          ? 'bg-info/25 text-info ring-1 ring-info/40'
+          : 'text-muted hover:text-ink hover:bg-fill',
         className
       )}
     >
@@ -145,7 +145,7 @@ export default function NotesPage() {
   })
 
   const activeNote = notes.find(n => n.id === activeId)
-  const accent = activeNote ? (NOTE_ACCENTS[activeNote.color] ?? '#00D4B8') : '#00D4B8'
+  const accent = activeNote ? (NOTE_ACCENTS[activeNote.color] ?? 'var(--brand)') : 'var(--brand)'
 
   saveRef.current = (html: string) => {
     if (activeNote) updateNote(activeNote.id, { content: html })
@@ -210,7 +210,7 @@ export default function NotesPage() {
   }
 
   const handleNew = () => {
-    const id = addNote({ title: '', content: '', tags: [], pinned: false, color: '#0E1318' })
+    const id = addNote({ title: '', content: '', tags: [], pinned: false, color: 'var(--card)' })
     setActiveId(id)
     setTimeout(() => titleRef.current?.focus(), 50)
   }
@@ -230,30 +230,30 @@ export default function NotesPage() {
       {/* ── Sidebar ── */}
       <div className={cn('flex flex-col gap-3 w-full md:w-72 shrink-0', activeNote ? 'hidden md:flex' : 'flex')}>
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
-            <NotebookPen size={20} className="text-cyan-600" /> Notas
+          <h1 className="text-xl font-bold text-ink flex items-center gap-2">
+            <NotebookPen size={20} className="text-info" /> Notas
           </h1>
-          <Button variant="glow" size="sm" onClick={handleNew}>
+          <Button aria-label="Agregar" variant="glow" size="sm" onClick={handleNew}>
             <Plus size={14} />
           </Button>
         </div>
 
         <div className="relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Buscar notas..."
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-4 py-2 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-cyan-400"
+            className="w-full bg-fill border border-line rounded-xl pl-9 pr-4 py-2 text-sm text-ink placeholder:text-muted outline-none focus:border-info/30"
           />
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
           {displayed.length === 0 ? (
             <div className="text-center py-10">
-              <NotebookPen size={28} className="mx-auto text-gray-300 mb-2" />
-              <p className="text-sm text-gray-400">No hay notas</p>
-              <button onClick={handleNew} className="text-xs text-cyan-600 mt-1 hover:text-cyan-700 transition-colors">
+              <NotebookPen size={28} className="mx-auto text-ink-2 mb-2" />
+              <p className="text-sm text-muted">No hay notas</p>
+              <button onClick={handleNew} className="text-xs text-info mt-1 hover:text-info transition-colors">
                 Crear primera nota
               </button>
             </div>
@@ -264,7 +264,7 @@ export default function NotesPage() {
           )}
         </div>
 
-        <div className="text-[10px] text-gray-400 text-center">
+        <div className="text-xs text-muted text-center">
           {notes.length} nota{notes.length !== 1 ? 's' : ''}
         </div>
       </div>
@@ -277,14 +277,14 @@ export default function NotesPage() {
             initial={{ opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -16 }}
-            className="flex-1 flex flex-col min-w-0 rounded-2xl border border-white/[0.08] overflow-hidden"
+            className="dark text-ink flex-1 flex flex-col min-w-0 rounded-2xl border border-line overflow-hidden"
             style={{ background: activeNote.color || '#0E1318' }}
           >
             {/* ── Top bar: back + colors + actions ── */}
-            <div className="flex items-center gap-2 px-3 py-2.5 border-b border-white/[0.06]">
-              <button
+            <div className="flex items-center gap-2 px-3 py-2.5 border-b border-line">
+              <button aria-label="Cerrar"
                 onClick={() => setActiveId(null)}
-                className="md:hidden w-7 h-7 flex items-center justify-center rounded-lg bg-white/[0.06] text-slate-400 hover:text-white transition-colors"
+                className="md:hidden w-7 h-7 flex items-center justify-center rounded-lg bg-fill text-muted hover:text-ink transition-colors"
               >
                 <X size={14} />
               </button>
@@ -310,56 +310,56 @@ export default function NotesPage() {
 
               <button
                 onClick={() => togglePin(activeNote.id)}
-                className={cn('w-7 h-7 flex items-center justify-center rounded-lg transition-all', activeNote.pinned ? 'bg-cyan-500/25 ring-1 ring-cyan-500/40' : 'bg-white/[0.04] hover:bg-white/[0.08]')}
+                className={cn('w-7 h-7 flex items-center justify-center rounded-lg transition-all', activeNote.pinned ? 'bg-info/25 ring-1 ring-info/40' : 'bg-fill hover:bg-fill')}
                 title={activeNote.pinned ? 'Desanclar' : 'Anclar'}
               >
-                <Pin size={13} style={{ color: activeNote.pinned ? accent : '#64748b' }} />
+                <Pin size={13} style={{ color: activeNote.pinned ? accent : 'var(--muted)' }} />
               </button>
-              <button
+              <button aria-label="Eliminar"
                 onClick={() => handleDelete(activeNote.id)}
-                className="w-7 h-7 flex items-center justify-center rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-slate-500 hover:text-red-400 transition-all"
+                className="w-7 h-7 flex items-center justify-center rounded-lg bg-fill hover:bg-danger/20 text-muted hover:text-danger transition-all"
               >
                 <Trash2 size={13} />
               </button>
             </div>
 
             {/* ── Formatting toolbar ── */}
-            <div className="flex items-center gap-0.5 px-3 py-2 border-b border-white/[0.05] flex-wrap">
+            <div className="flex items-center gap-0.5 px-3 py-2 border-b border-line flex-wrap">
               <TBtn active={fmt.bold}         onClick={() => exec('bold')}         title="Negrita (Ctrl+B)"><Bold size={13}/></TBtn>
               <TBtn active={fmt.italic}       onClick={() => exec('italic')}       title="Cursiva (Ctrl+I)"><Italic size={13}/></TBtn>
               <TBtn active={fmt.underline}    onClick={() => exec('underline')}    title="Subrayado (Ctrl+U)"><Underline size={13}/></TBtn>
               <TBtn active={fmt.strikethrough} onClick={() => exec('strikeThrough')} title="Tachado">
-                <span className="text-[11px] font-medium line-through">S</span>
+                <span className="text-xs font-medium line-through">S</span>
               </TBtn>
 
-              <div className="w-px h-5 bg-white/[0.08] mx-1" />
+              <div className="w-px h-5 bg-fill mx-1" />
 
               <TBtn onClick={() => exec('formatBlock', 'h1')} title="Título 1">
-                <span className="text-[10px] font-black">H1</span>
+                <span className="text-xs font-bold">H1</span>
               </TBtn>
               <TBtn onClick={() => exec('formatBlock', 'h2')} title="Título 2">
-                <span className="text-[10px] font-bold">H2</span>
+                <span className="text-xs font-bold">H2</span>
               </TBtn>
               <TBtn onClick={() => exec('formatBlock', 'h3')} title="Título 3">
-                <span className="text-[10px] font-semibold">H3</span>
+                <span className="text-xs font-semibold">H3</span>
               </TBtn>
               <TBtn onClick={() => exec('formatBlock', 'p')} title="Párrafo">
-                <span className="text-[10px]">¶</span>
+                <span className="text-xs">¶</span>
               </TBtn>
 
-              <div className="w-px h-5 bg-white/[0.08] mx-1" />
+              <div className="w-px h-5 bg-fill mx-1" />
 
               <TBtn active={fmt.justifyLeft}   onClick={() => exec('justifyLeft')}   title="Izquierda"><AlignLeft size={12}/></TBtn>
               <TBtn active={fmt.justifyCenter} onClick={() => exec('justifyCenter')} title="Centro"><AlignCenter size={12}/></TBtn>
               <TBtn active={fmt.justifyRight}  onClick={() => exec('justifyRight')}  title="Derecha"><AlignRight size={12}/></TBtn>
 
-              <div className="w-px h-5 bg-white/[0.08] mx-1" />
+              <div className="w-px h-5 bg-fill mx-1" />
 
               <TBtn onClick={() => exec('insertUnorderedList')} title="Lista con viñetas"><List size={13}/></TBtn>
               <TBtn onClick={() => exec('insertOrderedList')}   title="Lista numerada"><ListOrdered size={13}/></TBtn>
               <TBtn onClick={() => exec('formatBlock', 'blockquote')} title="Cita"><Quote size={13}/></TBtn>
 
-              <div className="w-px h-5 bg-white/[0.08] mx-1" />
+              <div className="w-px h-5 bg-fill mx-1" />
 
               {/* Font size */}
               <div className="relative">
@@ -367,12 +367,12 @@ export default function NotesPage() {
                   <Type size={13}/>
                 </TBtn>
                 {showFontSize && (
-                  <div className="absolute top-full left-0 mt-1 bg-[#111820] border border-white/10 rounded-xl p-2 z-20 flex gap-1.5 shadow-xl">
+                  <div className="absolute top-full left-0 mt-1 bg-card border border-line rounded-xl p-2 z-20 flex gap-1.5 shadow-xl">
                     {FONT_SIZES.map(s => (
                       <button
                         key={s.value}
                         onMouseDown={e => { e.preventDefault(); exec('fontSize', s.value); setShowFontSize(false) }}
-                        className="w-8 h-8 rounded-lg text-xs font-semibold text-slate-300 hover:bg-cyan-500/20 hover:text-cyan-300 transition-all"
+                        className="w-8 h-8 rounded-lg text-xs font-semibold text-ink-2 hover:bg-info/20 hover:text-info transition-all"
                       >
                         {s.label}
                       </button>
@@ -387,13 +387,13 @@ export default function NotesPage() {
                   <Palette size={13}/>
                 </TBtn>
                 {showTextColor && (
-                  <div className="absolute top-full left-0 mt-1 bg-[#111820] border border-white/10 rounded-xl p-2.5 z-20 shadow-xl">
+                  <div className="absolute top-full left-0 mt-1 bg-card border border-line rounded-xl p-2.5 z-20 shadow-xl">
                     <div className="grid grid-cols-5 gap-1.5">
                       {TEXT_COLORS.map(color => (
                         <button
                           key={color}
                           onMouseDown={e => { e.preventDefault(); exec('foreColor', color); setShowTextColor(false) }}
-                          className="w-6 h-6 rounded-full border-2 border-transparent hover:border-white/40 transition-all hover:scale-110"
+                          className="w-6 h-6 rounded-full border-2 border-transparent hover:border-line-2 transition-all hover:scale-110"
                           style={{ background: color }}
                           title={color}
                         />
@@ -414,7 +414,7 @@ export default function NotesPage() {
               value={activeNote.title}
               onChange={e => updateNote(activeNote.id, { title: e.target.value })}
               placeholder="Título de la nota"
-              className="w-full bg-transparent px-5 pt-4 pb-1 text-2xl font-bold text-white placeholder:text-white/20 outline-none"
+              className="w-full bg-transparent px-5 pt-4 pb-1 text-2xl font-bold text-ink placeholder:text-muted outline-none"
             />
 
             {/* ── Tags ── */}
@@ -422,8 +422,8 @@ export default function NotesPage() {
               {activeNote.tags.map(tag => (
                 <span
                   key={tag}
-                  className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium cursor-pointer hover:opacity-70 transition-opacity"
-                  style={{ background: `${accent}25`, color: accent }}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium cursor-pointer hover:opacity-70 transition-opacity"
+                  style={{ background: `color-mix(in srgb, ${accent} 15%, transparent)`, color: accent }}
                   onClick={() => updateNote(activeNote.id, { tags: activeNote.tags.filter(t => t !== tag) })}
                 >
                   #{tag} <X size={9} />
@@ -439,7 +439,7 @@ export default function NotesPage() {
                   value={newTag}
                   onChange={e => setNewTag(e.target.value)}
                   placeholder="+ etiqueta"
-                  className="bg-transparent text-[11px] text-slate-500 placeholder:text-slate-700 outline-none w-20"
+                  className="bg-transparent text-xs text-muted placeholder:text-ink-2 outline-none w-20"
                 />
               </form>
             </div>
@@ -455,16 +455,16 @@ export default function NotesPage() {
               onMouseUp={updateFormatState}
               onSelect={updateFormatState}
               onClick={() => { setShowTextColor(false); setShowFontSize(false) }}
-              className="notes-editor flex-1 w-full px-5 py-2 text-sm text-slate-200 outline-none leading-relaxed overflow-y-auto"
+              className="notes-editor flex-1 w-full px-5 py-2 text-sm text-ink outline-none leading-relaxed overflow-y-auto"
               style={{ minHeight: 0 }}
             />
 
             {/* ── Footer ── */}
-            <div className="px-5 py-2 border-t border-white/[0.05] flex items-center justify-between">
-              <span className="text-[10px] text-slate-600">
+            <div className="px-5 py-2 border-t border-line flex items-center justify-between">
+              <span className="text-xs text-muted">
                 {charCount} caracteres · {wordCount} palabras
               </span>
-              <span className="text-[10px] text-slate-600">
+              <span className="text-xs text-muted">
                 {format(new Date(activeNote.updatedAt), "d MMM, HH:mm", { locale: es })}
               </span>
             </div>
@@ -477,10 +477,10 @@ export default function NotesPage() {
             className="hidden md:flex flex-1 items-center justify-center"
           >
             <div className="text-center">
-              <div className="w-16 h-16 rounded-2xl bg-cyan-50 border border-cyan-200 flex items-center justify-center mx-auto mb-4">
-                <NotebookPen size={28} className="text-cyan-600" />
+              <div className="w-16 h-16 rounded-2xl bg-info/10 border border-info/30 flex items-center justify-center mx-auto mb-4">
+                <NotebookPen size={28} className="text-info" />
               </div>
-              <p className="text-gray-500 text-sm">Selecciona una nota o crea una nueva</p>
+              <p className="text-muted text-sm">Selecciona una nota o crea una nueva</p>
               <Button variant="glow" size="sm" className="mt-4" onClick={handleNew}>
                 <Plus size={14} /> Nueva nota
               </Button>

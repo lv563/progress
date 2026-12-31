@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
-import { format, startOfWeek, endOfWeek } from 'date-fns'
+import { format } from 'date-fns'
 
 const genId = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4)
 
@@ -22,6 +22,8 @@ export interface DailyCheckItem {
   emoji: string
   type: 'morning' | 'night'
   order: number
+  /** Checking this item also records it in the spiritual module */
+  link?: 'prayer' | 'bible'
 }
 
 export interface DailyCheck {
@@ -59,7 +61,7 @@ export interface Commitment {
 const DEFAULT_MORNING_ITEMS: DailyCheckItem[] = [
   { id: 'am1', label: 'Levantarme sin snooze',     emoji: '⏰', type: 'morning', order: 0 },
   { id: 'am2', label: 'Agua al despertar',          emoji: '💧', type: 'morning', order: 1 },
-  { id: 'am3', label: 'Oración matutina',           emoji: '🙏', type: 'morning', order: 2 },
+  { id: 'am3', label: 'Oración matutina',           emoji: '🙏', type: 'morning', order: 2, link: 'prayer' },
   { id: 'am4', label: 'Revisar plan del día',       emoji: '📋', type: 'morning', order: 3 },
 ]
 

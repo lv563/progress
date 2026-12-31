@@ -18,6 +18,7 @@ interface VisionStore {
   toggleItem: (type: 'short' | 'long', id: string) => void
   removeItem: (type: 'short' | 'long', id: string) => void
   updateItem: (type: 'short' | 'long', id: string, title: string, date: string) => void
+  _reset: () => void
 }
 
 const genId = () => Math.random().toString(36).slice(2)
@@ -28,6 +29,7 @@ export const useVisionStore = create<VisionStore>()(
       visionText: '',
       shortTerm: [],
       longTerm: [],
+      _reset: () => set({ visionText: '', shortTerm: [], longTerm: [] }),
 
       setText: (t) => set({ visionText: t }),
 

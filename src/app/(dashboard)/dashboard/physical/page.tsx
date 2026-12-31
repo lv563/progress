@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { stagger, fadeUp } from '@/lib/utils/motion'
-import { format, addDays, startOfWeek, isBefore, parseISO } from 'date-fns'
+import { format, addDays, startOfWeek, isBefore } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
   Dumbbell, Droplets, Plus, Scale, Check, Flame, TrendingUp,
@@ -16,205 +16,23 @@ import { Input } from '@/components/ui/Input'
 import { usePhysicalStore } from '@/stores/physical.store'
 import { useAppStore } from '@/stores/app.store'
 import { cn } from '@/lib/utils/cn'
-import type { WorkoutType } from '@/types'
+import { parseDay } from '@/lib/utils/localDate'
+import { levelOf, type DayRoutine, type ExGroup } from '@/data/workouts'
+import { saveWorkoutDone } from '@/lib/services/activity'
+import { Tabs } from '@/components/ui/Field'
+import { WorkoutLog } from '@/components/physical/WorkoutLog'
+import { StrengthChart } from '@/components/physical/StrengthChart'
+import { BodyMeasures } from '@/components/physical/BodyMeasures'
+import { ProgressPhotos } from '@/components/physical/ProgressPhotos'
+import { FoodTab } from '@/components/physical/FoodTab'
+import { LevelPicker } from '@/components/physical/LevelPicker'
+import { TrainingGuide } from '@/components/physical/TrainingGuide'
 
-// ── Types ─────────────────────────────────────────────────────────
-interface Ex { name: string; sets: string }
-interface ExGroup { label: string; items: Ex[] }
-
-interface DayRoutine {
-  day: number
-  name: string
-  emoji: string
-  color: string
-  type: WorkoutType
-  muscles: string[]
-  exerciseGroups: ExGroup[]
-  cardio: string | null
-  notes: string | null
-  isRest: boolean
-}
-
-// ── Weekly routine ────────────────────────────────────────────────
-const ROUTINE: DayRoutine[] = [
-  {
-    day: 0, name: 'Descanso', emoji: '😴', color: '#94A3B8', type: 'custom',
-    muscles: [], exerciseGroups: [], cardio: null,
-    notes: 'Recuperación · el cuerpo crece en reposo', isRest: true,
-  },
-  {
-    day: 1, name: 'Piernas A', emoji: '🦵', color: '#10B981', type: 'legs',
-    muscles: ['Femoral', 'Glúteos', 'Pantorrilla', 'Abdominales'],
-    exerciseGroups: [
-      {
-        label: 'Femoral / Glúteos',
-        items: [
-          { name: 'Peso muerto rumano',             sets: '3×8-10' },
-          { name: 'Curl femoral acostado o sentado', sets: '3×8-10' },
-          { name: 'Hip thrust',                      sets: '3×8-10' },
-          { name: 'Ejercicio glúteo/femoral extra',  sets: '3×8-10' },
-        ],
-      },
-      {
-        label: 'Pantorrilla',
-        items: [
-          { name: 'Elevación de pantorrillas', sets: '4×10-15' },
-        ],
-      },
-      {
-        label: 'Abdominales',
-        items: [
-          { name: '3 ejercicios a elección', sets: '3 series c/u' },
-        ],
-      },
-    ],
-    cardio: null, notes: null, isRest: false,
-  },
-  {
-    day: 2, name: 'Pecho + Bíceps', emoji: '💪', color: '#7C3AED', type: 'push',
-    muscles: ['Pecho inclinado', 'Pecho plano', 'Bíceps'],
-    exerciseGroups: [
-      {
-        label: 'Pecho',
-        items: [
-          { name: 'Press inclinado',    sets: '3×8-10'  },
-          { name: 'Press plano',        sets: '3×8-10'  },
-          { name: 'Aperturas o máquina', sets: '3×10-12' },
-        ],
-      },
-      {
-        label: 'Bíceps',
-        items: [
-          { name: 'Curl con barra',  sets: '3×8-10' },
-          { name: 'Curl inclinado',  sets: '3×8-10' },
-          { name: 'Curl martillo',   sets: '3×8-10' },
-        ],
-      },
-    ],
-    cardio: 'Cardio al finalizar',
-    notes: 'Combinar press inclinado y plano · pecho se trabaja de nuevo el sábado', isRest: false,
-  },
-  {
-    day: 3, name: 'Espalda + Tríceps', emoji: '🔙', color: '#06B6D4', type: 'pull',
-    muscles: ['Espalda completa', 'Tríceps'],
-    exerciseGroups: [
-      {
-        label: 'Espalda',
-        items: [
-          { name: 'Dominadas o jalón al pecho',      sets: '3×8-10'  },
-          { name: 'Remo pesado',                     sets: '3×8-10'  },
-          { name: 'Remo unilateral',                 sets: '3×8-10'  },
-          { name: 'Jalón para dorsales',             sets: '3×8-10'  },
-          { name: 'Face pull / espalda alta',        sets: '3×10-12' },
-        ],
-      },
-      {
-        label: 'Tríceps',
-        items: [
-          { name: 'Fondos o press cerrado',              sets: '3×8-10' },
-          { name: 'Extensión de tríceps',               sets: '3×8-10' },
-          { name: 'Extensión por encima de la cabeza',  sets: '3×8-10' },
-        ],
-      },
-    ],
-    cardio: 'Caminadora inclinada · velocidad 3.0',
-    notes: null, isRest: false,
-  },
-  {
-    day: 4, name: 'Piernas B + Cardio', emoji: '🦿', color: '#F59E0B', type: 'lower',
-    muscles: ['Cuádriceps', 'Abductores', 'Pantorrillas'],
-    exerciseGroups: [
-      {
-        label: 'Cuádriceps',
-        items: [
-          { name: 'Sentadilla o hack squat',   sets: '3×8-10'  },
-          { name: 'Prensa',                    sets: '3×8-10'  },
-          { name: 'Extensión de cuádriceps',   sets: '3×10-12' },
-          { name: 'Zancadas / Búlgaras',       sets: '3×8-10'  },
-        ],
-      },
-      {
-        label: 'Abductores',
-        items: [
-          { name: 'Abductores en máquina', sets: '3×10-15' },
-        ],
-      },
-      {
-        label: 'Pantorrilla',
-        items: [
-          { name: 'Elevación de pantorrillas', sets: '3×10-15' },
-        ],
-      },
-    ],
-    cardio: 'Escalera 15 min · Bicicleta ó Escalera 15 min',
-    notes: 'Si el objetivo es ganar músculo, no alargar demasiado el cardio', isRest: false,
-  },
-  {
-    day: 5, name: 'Hombros + Trapecio', emoji: '🏋️', color: '#EC4899', type: 'upper',
-    muscles: ['Hombro delantero', 'Hombro lateral', 'Hombro posterior', 'Trapecio'],
-    exerciseGroups: [
-      {
-        label: 'Hombro delantero',
-        items: [
-          { name: 'Press militar',    sets: '3×8-10'  },
-          { name: 'Elevación frontal', sets: '3×10-12' },
-        ],
-      },
-      {
-        label: 'Hombro lateral',
-        items: [
-          { name: 'Elevaciones laterales',         sets: '3×10-12' },
-          { name: 'Lateral en máquina o cable',    sets: '3×10-12' },
-        ],
-      },
-      {
-        label: 'Hombro posterior',
-        items: [
-          { name: 'Reverse fly',  sets: '3×10-12' },
-          { name: 'Face pull',    sets: '3×10-12' },
-        ],
-      },
-      {
-        label: 'Trapecio',
-        items: [
-          { name: 'Encogimientos',  sets: '3×10-12' },
-          { name: 'Remo vertical',  sets: '3×8-10'  },
-        ],
-      },
-    ],
-    cardio: null,
-    notes: '6 ejercicios de hombro + 2 de trapecio · Sets de 8–10 reps', isRest: false,
-  },
-  {
-    day: 6, name: 'Pecho + Antebrazo', emoji: '⚡', color: '#F97316', type: 'push',
-    muscles: ['Pecho inclinado', 'Antebrazo'],
-    exerciseGroups: [
-      {
-        label: 'Pecho inclinado',
-        items: [
-          { name: 'Press inclinado con mancuernas', sets: '3×8-10'  },
-          { name: 'Press inclinado en máquina',     sets: '3×8-10'  },
-          { name: 'Aperturas inclinadas',           sets: '3×10-12' },
-          { name: 'Ejercicio de bombeo al final',   sets: '3×10-12' },
-        ],
-      },
-      {
-        label: 'Antebrazo',
-        items: [
-          { name: 'Curl inverso',   sets: '3×10-12' },
-          { name: 'Wrist curl',     sets: '3×12-15' },
-          { name: "Farmer's carry", sets: '3 series' },
-        ],
-      },
-    ],
-    cardio: 'Escalera 10 min · Bicicleta 10 min · Elíptica 10 min',
-    notes: null, isRest: false,
-  },
-]
 
 const DAY_LABELS_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 const PROGRAM_WEEKS = 17
-type Tab = 'hoy' | 'rutina' | 'programa' | 'progreso'
+type Tab = 'hoy' | 'rutina' | 'comida' | 'programa' | 'progreso' | 'guia'
+const TABS = [['hoy', 'Hoy'], ['rutina', 'Rutina'], ['comida', 'Comida'], ['progreso', 'Progreso'], ['programa', 'Programa'], ['guia', 'Guía']] as const
 
 // ── Exercise list component ───────────────────────────────────────
 function ExerciseList({ groups, color }: { groups: ExGroup[]; color: string }) {
@@ -223,16 +41,16 @@ function ExerciseList({ groups, color }: { groups: ExGroup[]; color: string }) {
     <div className="mt-3 space-y-2.5">
       {groups.map(g => (
         <div key={g.label}>
-          <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color }}>
+          <p className="text-xs font-bold mb-1" style={{ color }}>
             {g.label}
           </p>
           <div className="space-y-1">
             {g.items.map(ex => (
               <div key={ex.name} className="flex items-center justify-between gap-2 py-0.5">
-                <span className="text-xs text-gray-700 flex-1">{ex.name}</span>
+                <span className="text-xs text-ink-2 flex-1">{ex.name}</span>
                 <span
-                  className="text-[11px] font-bold font-mono shrink-0 px-1.5 py-0.5 rounded-md"
-                  style={{ background: `${color}12`, color }}
+                  className="text-xs font-bold font-mono shrink-0 px-1.5 py-0.5 rounded-md"
+                  style={{ background: `color-mix(in srgb, ${color} 7%, transparent)`, color }}
                 >
                   {ex.sets}
                 </span>
@@ -251,10 +69,11 @@ export default function PhysicalPage() {
     workoutSessions, measurements,
     waterLogs, mealCountLogs, mealGoal, waterConfig,
     setWater, setMeals, setMealGoal, updateWaterConfig,
-    addWorkout, deleteWorkout, addMeasurement,
+    deleteWorkout, addMeasurement,
     programStartDate, setProgramStartDate,
-    getLatestMeasurement, getGymStreak,
+    getLatestMeasurement, getGymStreak, routineLevel,
   } = usePhysicalStore()
+  const ROUTINE = useMemo(() => levelOf(routineLevel).routine, [routineLevel])
   const { addXP } = useAppStore()
 
   const [tab, setTab]             = useState<Tab>('hoy')
@@ -291,7 +110,7 @@ export default function PhysicalPage() {
   const waterPct      = Math.min(100, waterConfig.goalLiters > 0 ? (litersToday / waterConfig.goalLiters) * 100 : 0)
 
   const programStart = useMemo(() => {
-    const base = programStartDate ? parseISO(programStartDate) : new Date()
+    const base = programStartDate ? parseDay(programStartDate) : new Date()
     return startOfWeek(base, { weekStartsOn: 1 })
   }, [programStartDate])
 
@@ -308,10 +127,10 @@ export default function PhysicalPage() {
         return { date, dateStr, isToday, isPast, isLogged, routine }
       }),
     }))
-  , [programStart, today, workoutSessions])
+  , [programStart, today, workoutSessions, ROUTINE])
 
   const completedDaysCount = useMemo(() =>
-    programWeeks.flatMap(w => w.days).filter(d => !d.routine.isRest && d.isPast && d.isLogged).length
+    programWeeks.flatMap(w => w.days).filter(d => !d.routine.isRest && (d.isPast || d.isToday) && d.isLogged).length
   , [programWeeks])
 
   const totalTrainingDays = useMemo(() =>
@@ -337,24 +156,13 @@ export default function PhysicalPage() {
       .some(w => w.date === today && w.completed)
     if (alreadyDone) return
     if (!programStartDate) setProgramStartDate(today)
-    addWorkout({
-      date: today, type: todayRoutine.type, name: todayRoutine.name,
-      exercises: [], duration: 0, volume: 0, notes: undefined, mood: 3, completed: true,
-    })
+    saveWorkoutDone(today, true, todayRoutine)
     addXP(30, `Entrenamiento: ${todayRoutine.name}`)
   }
 
-  const handleTogglePastWorkout = (dateStr: string, routine: typeof ROUTINE[0], isLogged: boolean) => {
+  const handleTogglePastWorkout = (dateStr: string, routine: DayRoutine, isLogged: boolean) => {
     if (routine.isRest) return
-    if (isLogged) {
-      const session = usePhysicalStore.getState().workoutSessions.find(w => w.date === dateStr && w.completed)
-      if (session) deleteWorkout(session.id)
-    } else {
-      addWorkout({
-        date: dateStr, type: routine.type, name: routine.name,
-        exercises: [], duration: 0, volume: 0, notes: undefined, mood: 3, completed: true,
-      })
-    }
+    saveWorkoutDone(dateStr, !isLogged, routine)
   }
 
   const handleLogWeight = () => {
@@ -367,7 +175,7 @@ export default function PhysicalPage() {
 
   const weightChartData = measurements
     .filter(m => m.weight).slice(0, 30).reverse()
-    .map(m => ({ date: format(new Date(m.date), 'd/MM'), weight: m.weight }))
+    .map(m => ({ date: format(parseDay(m.date), 'd/MM'), weight: m.weight }))
 
   const routineOrdered = [...ROUTINE.slice(1), ROUTINE[0]]
 
@@ -377,35 +185,25 @@ export default function PhysicalPage() {
       {/* Header */}
       <motion.div variants={fadeUp} className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2">
-            <Dumbbell size={24} className="text-emerald-600" /> Físico
+          <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+            <Dumbbell size={24} className="text-brand" /> Físico
           </h1>
-          <p className="text-gray-500 text-sm mt-0.5">
-            {weekSessions.length} entrenos esta semana
+          <p className="text-muted text-sm mt-0.5">
+            {weekSessions.length} {weekSessions.length === 1 ? 'entreno' : 'entrenos'} esta semana
             {latestMeas?.weight ? ` · ${latestMeas.weight} kg` : ''}
-            {gymStreak > 0 && <span className="text-orange-500 font-semibold"> · 🔥 {gymStreak}d racha</span>}
+            {gymStreak > 0 && <span className="text-warn font-semibold"> · 🔥 {gymStreak}d racha</span>}
           </p>
         </div>
         {gymStreak >= 3 && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-200">
-            <Flame size={14} className="text-orange-500" />
-            <span className="text-xs font-bold text-orange-600">{gymStreak} días</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-warn/10 border border-warn/30">
+            <Flame size={14} className="text-warn" />
+            <span className="text-xs font-bold text-warn">{gymStreak} días</span>
           </div>
         )}
       </motion.div>
 
       {/* Tabs */}
-      <motion.div variants={fadeUp} className="flex gap-1 p-1 rounded-xl bg-gray-100 border border-gray-200 w-fit">
-        {([['hoy', 'Hoy'], ['rutina', 'Rutina'], ['programa', 'Programa'], ['progreso', 'Progreso']] as [Tab, string][]).map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)}
-            className={cn(
-              'px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all',
-              tab === id ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-            )}>
-            {label}
-          </button>
-        ))}
-      </motion.div>
+      <motion.div variants={fadeUp}><Tabs tabs={TABS} value={tab} onChange={setTab} /></motion.div>
 
       <AnimatePresence mode="wait">
 
@@ -414,30 +212,30 @@ export default function PhysicalPage() {
           <motion.div key="hoy" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-4">
 
             <div className="rounded-2xl border p-5"
-              style={{ background: `${todayRoutine.color}0D`, borderColor: `${todayRoutine.color}30` }}>
+              style={{ background: `color-mix(in srgb, ${todayRoutine.color} 5%, transparent)`, borderColor: `color-mix(in srgb, ${todayRoutine.color} 19%, transparent)` }}>
 
               {/* Day header */}
               <div className="flex items-start gap-4">
                 <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0"
-                  style={{ background: `${todayRoutine.color}20` }}>
+                  style={{ background: `color-mix(in srgb, ${todayRoutine.color} 13%, transparent)` }}>
                   {todayRoutine.emoji}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                    <span className="text-xs font-bold uppercase tracking-wider" style={{ color: todayRoutine.color }}>
+                    <span className="text-xs font-bold " style={{ color: todayRoutine.color }}>
                       {DAY_LABELS_SHORT[dayOfWeek]}
                     </span>
                     {todayWorkout && (
-                      <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                      <span className="flex items-center gap-1 text-xs font-bold text-brand bg-brand/10 border border-brand/30 px-2 py-0.5 rounded-full">
                         <Check size={10} /> Completado
                       </span>
                     )}
                   </div>
-                  <h2 className="text-xl font-black text-gray-900">{todayRoutine.name}</h2>
+                  <h2 className="text-xl font-bold text-ink">{todayRoutine.name}</h2>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {todayRoutine.muscles.map(m => (
                       <span key={m} className="text-xs px-2.5 py-0.5 rounded-full font-medium"
-                        style={{ background: `${todayRoutine.color}18`, color: todayRoutine.color }}>
+                        style={{ background: `color-mix(in srgb, ${todayRoutine.color} 9%, transparent)`, color: todayRoutine.color }}>
                         {m}
                       </span>
                     ))}
@@ -448,21 +246,21 @@ export default function PhysicalPage() {
               {!todayRoutine.isRest ? (
                 <>
                   {/* Exercise list */}
-                  <div className="mt-4 pt-4 border-t" style={{ borderColor: `${todayRoutine.color}20` }}>
+                  <div className="mt-4 pt-4 border-t" style={{ borderColor: `color-mix(in srgb, ${todayRoutine.color} 13%, transparent)` }}>
                     <ExerciseList groups={todayRoutine.exerciseGroups} color={todayRoutine.color} />
                   </div>
 
                   {/* Cardio + notes */}
                   {(todayRoutine.cardio || todayRoutine.notes) && (
-                    <div className="mt-3 pt-3 border-t space-y-1.5" style={{ borderColor: `${todayRoutine.color}20` }}>
+                    <div className="mt-3 pt-3 border-t space-y-1.5" style={{ borderColor: `color-mix(in srgb, ${todayRoutine.color} 13%, transparent)` }}>
                       {todayRoutine.cardio && (
-                        <p className="text-[11px] text-gray-600">
-                          <span className="font-bold text-gray-400 uppercase tracking-wide mr-1">Cardio:</span>
+                        <p className="text-xs text-muted">
+                          <span className="font-bold text-muted mr-1">Cardio:</span>
                           {todayRoutine.cardio}
                         </p>
                       )}
                       {todayRoutine.notes && (
-                        <p className="text-[11px] text-gray-400 italic">{todayRoutine.notes}</p>
+                        <p className="text-xs text-muted italic">{todayRoutine.notes}</p>
                       )}
                     </div>
                   )}
@@ -476,12 +274,11 @@ export default function PhysicalPage() {
                     className={cn(
                       'mt-4 w-full py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2',
                       todayWorkout
-                        ? 'bg-emerald-50 border border-emerald-200 text-emerald-600 cursor-default'
-                        : 'text-white shadow-lg'
+                        ? 'bg-brand/10 border border-brand/30 text-brand cursor-default'
+                        : 'text-bg shadow-lg'
                     )}
                     style={!todayWorkout ? {
-                      background: `linear-gradient(135deg, ${todayRoutine.color} 0%, ${todayRoutine.color}CC 100%)`,
-                      boxShadow: `0 4px 20px ${todayRoutine.color}40`,
+                      background: todayRoutine.color,
                     } : undefined}
                   >
                     <Check size={15} />
@@ -489,67 +286,69 @@ export default function PhysicalPage() {
                   </motion.button>
                 </>
               ) : (
-                <p className="text-sm text-gray-500 mt-3">Descansa. El cuerpo crece en reposo.</p>
+                <p className="text-sm text-muted mt-3">Descansa. El cuerpo crece en reposo.</p>
               )}
             </div>
 
+            {!todayRoutine.isRest && <WorkoutLog key={`${today}-${routineLevel}`} date={today} routine={todayRoutine} />}
+
             {/* Water */}
-            <div className="p-4 rounded-2xl border border-cyan-200 bg-cyan-50">
+            <div className="p-4 rounded-2xl border border-info/30 bg-info/10">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <Droplets size={16} className="text-cyan-600" />
-                  <span className="text-sm font-semibold text-gray-900">Agua</span>
+                  <Droplets size={16} className="text-info" />
+                  <span className="text-sm font-semibold text-ink">Agua</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-cyan-700 tabular-nums">
+                  <span className="text-xs font-bold text-info tabular-nums">
                     {litersToday.toFixed(1)}L / {waterConfig.goalLiters}L
                   </span>
-                  <button onClick={() => { setWcGoal(String(waterConfig.goalLiters)); setWcMl(String(waterConfig.containerMl)); setWaterConfigModal(true) }}
-                    className="text-gray-400 hover:text-gray-600 transition-colors p-0.5">
+                  <button aria-label="Configurar agua" onClick={() => { setWcGoal(String(waterConfig.goalLiters)); setWcMl(String(waterConfig.containerMl)); setWaterConfigModal(true) }}
+                    className="text-muted hover:text-muted transition-colors p-0.5">
                     <Settings2 size={13} />
                   </button>
                 </div>
               </div>
               <div className="flex gap-2 mb-3 flex-wrap">
                 {Array.from({ length: numContainers }, (_, i) => (
-                  <button key={i} onClick={() => setWater(i < waterToday ? i : i + 1)}
+                  <button aria-label={`Vaso ${i + 1} de agua`} key={i} onClick={() => setWater(i < waterToday ? i : i + 1)}
                     className={cn(
                       'flex-1 min-w-[32px] h-11 rounded-xl transition-all flex items-center justify-center',
-                      i < waterToday ? 'bg-cyan-300 hover:bg-cyan-200' : 'bg-white hover:bg-cyan-50 border border-gray-100'
+                      i < waterToday ? 'bg-info-fill hover:bg-info/20' : 'bg-card hover:bg-info/10 border border-line'
                     )}>
-                    <Droplets size={14} className={i < waterToday ? 'text-cyan-700' : 'text-gray-300'} />
+                    <Droplets size={14} className={i < waterToday ? 'text-info' : 'text-ink-2'} />
                   </button>
                 ))}
               </div>
-              <div className="h-1.5 rounded-full bg-cyan-100 overflow-hidden">
-                <motion.div className="h-full rounded-full bg-cyan-500"
+              <div className="h-1.5 rounded-full bg-info/15 overflow-hidden">
+                <motion.div className="h-full rounded-full bg-info-fill"
                   initial={{ width: 0 }} animate={{ width: `${waterPct}%` }} transition={{ duration: 0.5 }} />
               </div>
-              <p className="text-[10px] text-gray-400 mt-1.5">{waterConfig.containerMl}ml por pote</p>
+              <p className="text-xs text-muted mt-1.5">{waterConfig.containerMl}ml por pote</p>
             </div>
 
             {/* Meals */}
-            <div className="p-4 rounded-2xl border border-orange-200 bg-orange-50">
+            <div className="p-4 rounded-2xl border border-warn/30 bg-warn/10">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <Utensils size={16} className="text-orange-600" />
-                  <span className="text-sm font-semibold text-gray-900">Comidas del día</span>
+                  <Utensils size={16} className="text-warn" />
+                  <span className="text-sm font-semibold text-ink">Comidas del día</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-orange-700 tabular-nums">
+                  <span className="text-xs font-bold text-warn tabular-nums">
                     {mealsToday} / {mealGoal} platos
                   </span>
-                  <button
+                  <button aria-label="Configurar comidas"
                     onClick={() => { setMealGoalVal(String(mealGoal)); setMealGoalEdit(v => !v) }}
-                    className="text-gray-400 hover:text-gray-600 transition-colors p-0.5"
+                    className="text-muted hover:text-muted transition-colors p-0.5"
                   >
                     <Settings2 size={13} />
                   </button>
                 </div>
               </div>
               {mealGoalEdit && (
-                <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-xl bg-white border border-orange-200">
-                  <span className="text-xs text-gray-500">Meta diaria:</span>
+                <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-xl bg-card border border-warn/30">
+                  <span className="text-xs text-muted">Meta diaria:</span>
                   <input
                     autoFocus type="number" min={1} max={10} value={mealGoalVal}
                     onChange={e => setMealGoalVal(e.target.value)}
@@ -557,52 +356,52 @@ export default function PhysicalPage() {
                       if (e.key === 'Enter') { const n = Number(mealGoalVal); if (n >= 1) { setMealGoal(n); setMealGoalEdit(false) } }
                       if (e.key === 'Escape') setMealGoalEdit(false)
                     }}
-                    className="w-10 text-sm font-black text-orange-600 focus:outline-none text-center bg-transparent"
+                    className="w-10 text-sm font-bold text-warn focus:outline-none text-center bg-transparent"
                   />
-                  <span className="text-xs text-gray-400 flex-1">platos/día</span>
+                  <span className="text-xs text-muted flex-1">platos/día</span>
                   <button
                     onClick={() => { const n = Number(mealGoalVal); if (n >= 1) setMealGoal(n); setMealGoalEdit(false) }}
-                    className="text-xs font-bold text-orange-600 px-2 py-0.5 rounded-lg bg-orange-100 hover:bg-orange-200 transition-all"
+                    className="text-xs font-bold text-warn px-2 py-0.5 rounded-lg bg-warn/15 hover:bg-warn/20 transition-all"
                   >OK</button>
                 </div>
               )}
               <div className="flex gap-2 mb-3 flex-wrap">
                 {Array.from({ length: mealGoal }, (_, i) => (
-                  <button key={i} onClick={() => setMeals(i < mealsToday ? i : i + 1)}
+                  <button aria-label={`Comida ${i + 1}`} key={i} onClick={() => setMeals(i < mealsToday ? i : i + 1)}
                     className={cn(
                       'flex-1 min-w-[32px] h-11 rounded-xl transition-all flex items-center justify-center',
                       i < mealsToday
-                        ? 'bg-orange-300 hover:bg-orange-200'
-                        : 'bg-white hover:bg-orange-50 border border-gray-100'
+                        ? 'bg-warn-fill hover:bg-warn/20'
+                        : 'bg-card hover:bg-warn/10 border border-line'
                     )}>
-                    <Utensils size={14} className={i < mealsToday ? 'text-orange-700' : 'text-gray-300'} />
+                    <Utensils size={14} className={i < mealsToday ? 'text-warn' : 'text-ink-2'} />
                   </button>
                 ))}
               </div>
-              <div className="h-1.5 rounded-full bg-orange-100 overflow-hidden">
-                <motion.div className="h-full rounded-full bg-orange-500"
+              <div className="h-1.5 rounded-full bg-warn/15 overflow-hidden">
+                <motion.div className="h-full rounded-full bg-warn-fill"
                   initial={{ width: 0 }}
                   animate={{ width: `${Math.min(100, mealGoal > 0 ? (mealsToday / mealGoal) * 100 : 0)}%` }}
                   transition={{ duration: 0.5 }} />
               </div>
-              <p className="text-[10px] text-gray-400 mt-1.5">Meta: {mealGoal} comidas hoy</p>
+              <p className="text-xs text-muted mt-1.5">Meta: {mealGoal} comidas hoy</p>
             </div>
 
             {/* Weight */}
-            <div className="p-4 rounded-2xl border border-gray-100 bg-gray-50">
+            <div className="p-4 rounded-2xl border border-line bg-card">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-semibold text-gray-900">⚖️ Peso</span>
+                <span className="text-sm font-semibold text-ink">⚖️ Peso</span>
                 <button onClick={() => setWeightModal(true)}
-                  className="text-xs text-amber-700 px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 transition-all flex items-center gap-1">
+                  className="text-xs text-warn px-2 py-0.5 rounded-lg bg-warn/15 hover:bg-warn/20 transition-all flex items-center gap-1">
                   <Plus size={10} /> Reg.
                 </button>
               </div>
               {latestMeas?.weight ? (
-                <p className="text-2xl font-black text-amber-600 tabular-nums">
-                  {latestMeas.weight}<span className="text-sm font-normal text-gray-400"> kg</span>
+                <p className="text-2xl font-bold text-warn tabular-nums">
+                  {latestMeas.weight}<span className="text-sm font-normal text-muted"> kg</span>
                 </p>
               ) : (
-                <p className="text-xs text-gray-400 mt-2">Sin registros aún</p>
+                <p className="text-xs text-muted mt-2">Sin registros aún</p>
               )}
             </div>
           </motion.div>
@@ -611,7 +410,7 @@ export default function PhysicalPage() {
         {/* ══ RUTINA ══ */}
         {tab === 'rutina' && (
           <motion.div key="rutina" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-3">
-            <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Rutina semanal · 4 meses</p>
+            <LevelPicker />
 
             {routineOrdered.map(r => {
               const isExpanded = expandedDay === r.day
@@ -619,8 +418,8 @@ export default function PhysicalPage() {
                 <div key={r.day}
                   className="rounded-2xl border overflow-hidden transition-all"
                   style={{
-                    background: r.isRest ? '#F8FAFC' : `${r.color}0A`,
-                    borderColor: r.day === dayOfWeek ? r.color : r.isRest ? '#E2E8F0' : `${r.color}25`,
+                    background: r.isRest ? 'var(--fill)' : `color-mix(in srgb, ${r.color} 4%, transparent)`,
+                    borderColor: r.day === dayOfWeek ? r.color : r.isRest ? 'var(--line)' : `color-mix(in srgb, ${r.color} 15%, transparent)`,
                     borderWidth: r.day === dayOfWeek ? 2 : 1,
                   }}>
 
@@ -630,32 +429,32 @@ export default function PhysicalPage() {
                     onClick={() => setExpandedDay(isExpanded ? null : r.day)}
                   >
                     <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0"
-                      style={{ background: r.isRest ? '#E2E8F0' : `${r.color}18` }}>
+                      style={{ background: r.isRest ? 'var(--line)' : `color-mix(in srgb, ${r.color} 9%, transparent)` }}>
                       {r.emoji}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                        <span className="text-xs font-bold text-muted">
                           {DAY_LABELS_SHORT[r.day]}
                         </span>
-                        <span className="text-sm font-black text-gray-900">{r.name}</span>
+                        <span className="text-sm font-bold text-ink">{r.name}</span>
                         {r.day === dayOfWeek && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white"
+                          <span className="text-xs font-bold px-1.5 py-0.5 rounded-full text-bg"
                             style={{ background: r.color }}>HOY</span>
                         )}
                       </div>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {r.muscles.map(m => (
-                          <span key={m} className="text-[11px] px-2 py-0.5 rounded-full font-medium"
-                            style={{ background: `${r.color}15`, color: r.color }}>
+                          <span key={m} className="text-xs px-2 py-0.5 rounded-full font-medium"
+                            style={{ background: `color-mix(in srgb, ${r.color} 8%, transparent)`, color: r.color }}>
                             {m}
                           </span>
                         ))}
-                        {r.isRest && <span className="text-xs text-gray-400">Recuperación</span>}
+                        {r.isRest && <span className="text-xs text-muted">Recuperación</span>}
                       </div>
                     </div>
                     {!r.isRest && (
-                      <div className="shrink-0 text-gray-400 mt-1">
+                      <div className="shrink-0 text-muted mt-1">
                         {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                       </div>
                     )}
@@ -670,17 +469,17 @@ export default function PhysicalPage() {
                         exit={{ height: 0 }}
                         className="overflow-hidden"
                       >
-                        <div className="px-4 pb-4 border-t" style={{ borderColor: `${r.color}20` }}>
+                        <div className="px-4 pb-4 border-t" style={{ borderColor: `color-mix(in srgb, ${r.color} 13%, transparent)` }}>
                           <ExerciseList groups={r.exerciseGroups} color={r.color} />
                           {(r.cardio || r.notes) && (
-                            <div className="mt-3 pt-3 border-t space-y-1" style={{ borderColor: `${r.color}15` }}>
+                            <div className="mt-3 pt-3 border-t space-y-1" style={{ borderColor: `color-mix(in srgb, ${r.color} 8%, transparent)` }}>
                               {r.cardio && (
-                                <p className="text-[11px] text-gray-600">
-                                  <span className="font-bold text-gray-400 uppercase tracking-wide mr-1">Cardio:</span>
+                                <p className="text-xs text-muted">
+                                  <span className="font-bold text-muted mr-1">Cardio:</span>
                                   {r.cardio}
                                 </p>
                               )}
-                              {r.notes && <p className="text-[11px] text-gray-400 italic">{r.notes}</p>}
+                              {r.notes && <p className="text-xs text-muted italic">{r.notes}</p>}
                             </div>
                           )}
                         </div>
@@ -697,38 +496,38 @@ export default function PhysicalPage() {
         {tab === 'programa' && (
           <motion.div key="programa" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-4">
 
-            <div className="p-5 rounded-2xl border border-emerald-200 bg-emerald-50">
+            <div className="p-5 rounded-2xl border border-brand/30 bg-brand/10">
               <div className="flex items-start justify-between mb-3">
                 <div>
-                  <p className="text-xs text-emerald-600 font-bold uppercase tracking-wider">Programa 4 Meses</p>
-                  <p className="text-3xl font-black text-gray-900 mt-1 tabular-nums">
+                  <p className="text-xs text-brand font-bold ">Programa 4 Meses</p>
+                  <p className="text-3xl font-bold text-ink mt-1 tabular-nums">
                     Semana {currentWeekNum}
-                    <span className="text-lg font-medium text-gray-400"> / {PROGRAM_WEEKS}</span>
+                    <span className="text-lg font-medium text-muted"> / {PROGRAM_WEEKS}</span>
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-3xl font-black text-emerald-600 tabular-nums">{completedDaysCount}</p>
-                  <p className="text-xs text-gray-500">días completados</p>
+                  <p className="text-3xl font-bold text-brand tabular-nums">{completedDaysCount}</p>
+                  <p className="text-xs text-muted">días completados</p>
                 </div>
               </div>
-              <div className="h-3 rounded-full bg-emerald-100 overflow-hidden">
-                <motion.div className="h-full rounded-full bg-emerald-500"
+              <div className="h-3 rounded-full bg-brand/15 overflow-hidden">
+                <motion.div className="h-full rounded-full bg-accent"
                   initial={{ width: 0 }}
                   animate={{ width: `${(completedDaysCount / Math.max(1, totalTrainingDays)) * 100}%` }}
                   transition={{ duration: 1, ease: 'easeOut' }} />
               </div>
-              <p className="text-xs text-gray-400 mt-2">
+              <p className="text-xs text-muted mt-2">
                 {completedDaysCount} / {totalTrainingDays} días de entreno
                 {' · '}{format(programStart, "d 'de' MMM yyyy", { locale: es })}
                 {' → '}{format(addDays(programStart, PROGRAM_WEEKS * 7 - 1), "d 'de' MMM yyyy", { locale: es })}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-gray-100 bg-white p-4">
+            <div className="rounded-2xl border border-line bg-card p-4">
               <div className="grid grid-cols-8 gap-1 mb-2">
                 <div />
                 {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(d => (
-                  <div key={d} className="text-[10px] text-gray-400 font-medium text-center">{d}</div>
+                  <div key={d} className="text-xs text-muted font-medium text-center">{d}</div>
                 ))}
               </div>
 
@@ -741,12 +540,12 @@ export default function PhysicalPage() {
                   return (
                     <div key={week.weekNum}>
                       {isFirstOfMonth && (
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-2 mb-1 ml-7 capitalize">
+                        <p className="text-xs font-bold text-muted mt-2 mb-1 ml-7 first-letter:uppercase">
                           {format(week.days[0].date, 'MMMM', { locale: es })}
                         </p>
                       )}
                       <div className="grid grid-cols-8 gap-1">
-                        <div className="text-[10px] text-gray-200 flex items-center font-mono justify-end pr-1">
+                        <div className="text-xs text-ink flex items-center font-mono justify-end pr-1">
                           {week.weekNum}
                         </div>
                         {week.days.map(d => {
@@ -756,21 +555,21 @@ export default function PhysicalPage() {
                           let icon: React.ReactNode = null
 
                           if (d.isToday) {
-                            cellBg = r.isRest ? '#94A3B8' : r.color
+                            cellBg = r.isRest ? 'var(--muted)' : r.color
                             cellBorder = 'transparent'
-                            icon = <div className="w-2 h-2 rounded-full bg-white opacity-90" />
+                            icon = <div className="w-2 h-2 rounded-full bg-card opacity-90" />
                           } else if (r.isRest) {
-                            cellBg = '#F1F5F9'; cellBorder = '#E2E8F0'
-                            icon = <div className="w-1 h-1 rounded-full bg-slate-300" />
+                            cellBg = 'var(--fill)'; cellBorder = 'var(--line)'
+                            icon = <div className="w-1 h-1 rounded-full bg-fill-2" />
                           } else if (d.isPast && d.isLogged) {
-                            cellBg = '#10B981'; cellBorder = '#059669'
-                            icon = <Check size={7} className="text-white" strokeWidth={3} />
+                            cellBg = 'var(--brand)'; cellBorder = 'var(--brand)'
+                            icon = <Check size={7} className="text-ink" strokeWidth={3} />
                           } else if (d.isPast && !d.isLogged) {
-                            cellBg = '#FEF2F2'; cellBorder = '#FECACA'
-                            icon = <div className="w-1.5 h-1.5 rounded-full bg-red-300" />
+                            cellBg = 'color-mix(in srgb, var(--danger) 12%, transparent)'; cellBorder = 'color-mix(in srgb, var(--danger) 35%, transparent)'
+                            icon = <div className="w-1.5 h-1.5 rounded-full bg-danger-fill" />
                           } else {
-                            cellBg = '#F9FAFB'; cellBorder = '#E5E7EB'
-                            icon = <div className="w-1.5 h-1.5 rounded-full" style={{ background: `${r.color}50` }} />
+                            cellBg = 'var(--card)'; cellBorder = 'var(--line)'
+                            icon = <div className="w-1.5 h-1.5 rounded-full" style={{ background: `color-mix(in srgb, ${r.color} 31%, transparent)` }} />
                           }
 
                           const isClickable = d.isPast && !r.isRest
@@ -797,16 +596,16 @@ export default function PhysicalPage() {
                 })}
               </div>
 
-              <div className="flex gap-4 mt-4 pt-3 border-t border-gray-50 flex-wrap">
+              <div className="flex gap-4 mt-4 pt-3 border-t border-line flex-wrap">
                 {[
-                  { style: { background: '#10B981', border: '1px solid #059669' }, label: 'Completado' },
-                  { style: { background: '#FEF2F2', border: '1px solid #FECACA' }, label: 'Faltó' },
-                  { style: { background: '#F9FAFB', border: '1px solid #E5E7EB' }, label: 'Próximo' },
-                  { style: { background: '#F1F5F9', border: '1px solid #E2E8F0' }, label: 'Descanso' },
+                  { style: { background: 'var(--brand)', border: '1px solid var(--brand)' }, label: 'Completado' },
+                  { style: { background: 'color-mix(in srgb, var(--danger) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)' }, label: 'Faltó' },
+                  { style: { background: 'var(--card)', border: '1px solid var(--line)' }, label: 'Próximo' },
+                  { style: { background: 'var(--fill)', border: '1px solid var(--line)' }, label: 'Descanso' },
                 ].map(({ style, label }) => (
                   <div key={label} className="flex items-center gap-1.5">
                     <div className="w-3 h-3 rounded" style={style} />
-                    <span className="text-[10px] text-gray-400">{label}</span>
+                    <span className="text-xs text-muted">{label}</span>
                   </div>
                 ))}
               </div>
@@ -814,64 +613,67 @@ export default function PhysicalPage() {
           </motion.div>
         )}
 
+        {tab === 'comida' && <motion.div key="comida" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}><FoodTab /></motion.div>}
+        {tab === 'guia' && <motion.div key="guia" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}><TrainingGuide /></motion.div>}
+
         {/* ══ PROGRESO ══ */}
         {tab === 'progreso' && (
           <motion.div key="progreso" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="space-y-4">
 
             <div className={cn('p-4 rounded-2xl border flex items-center gap-4',
-              gymStreak >= 3 ? 'border-orange-200 bg-orange-50' : 'border-gray-100 bg-gray-50')}>
+              gymStreak >= 3 ? 'border-warn/30 bg-warn/10' : 'border-line bg-fill')}>
               <div className={cn('w-14 h-14 rounded-2xl flex items-center justify-center shrink-0',
-                gymStreak >= 3 ? 'bg-orange-100' : 'bg-gray-100')}>
-                <Flame size={28} className={gymStreak >= 3 ? 'text-orange-500' : 'text-gray-300'} />
+                gymStreak >= 3 ? 'bg-warn/15' : 'bg-fill')}>
+                <Flame size={28} className={gymStreak >= 3 ? 'text-warn' : 'text-ink-2'} />
               </div>
               <div>
-                <p className={cn('text-3xl font-black tabular-nums', gymStreak >= 3 ? 'text-orange-600' : 'text-gray-400')}>
+                <p className={cn('text-3xl font-bold tabular-nums', gymStreak >= 3 ? 'text-warn' : 'text-muted')}>
                   {gymStreak} {gymStreak === 1 ? 'día' : 'días'}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">Racha consecutiva en el gym</p>
+                <p className="text-xs text-muted mt-0.5">Racha consecutiva en el gym</p>
               </div>
               {gymStreak >= 7 && <div className="ml-auto text-2xl">🏆</div>}
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               {[
-                { value: weekSessions.length, label: 'Esta semana', color: 'text-emerald-600' },
-                { value: completedDaysCount,  label: 'Días totales', color: 'text-violet-600' },
-                { value: latestMeas?.weight ?? '—', label: 'Peso kg', color: 'text-amber-600' },
+                { value: weekSessions.length, label: 'Esta semana', color: 'text-brand' },
+                { value: completedDaysCount,  label: 'Días totales', color: 'text-brand' },
+                { value: latestMeas?.weight ?? '—', label: 'Peso kg', color: 'text-warn' },
               ].map(({ value, label, color }) => (
-                <div key={label} className="p-4 rounded-2xl border border-gray-100 bg-gray-50 text-center">
-                  <p className={cn('text-2xl font-black', color)}>{value}</p>
-                  <p className="text-xs text-gray-500 mt-1">{label}</p>
+                <div key={label} className="p-4 rounded-2xl border border-line bg-card text-center">
+                  <p className={cn('text-2xl font-bold', color)}>{value}</p>
+                  <p className="text-xs text-muted mt-1">{label}</p>
                 </div>
               ))}
             </div>
 
             {weightChartData.length > 1 ? (
-              <div className="p-4 rounded-2xl border border-gray-100 bg-white">
+              <div className="p-4 rounded-2xl border border-line bg-card">
                 <div className="flex items-center justify-between mb-4">
-                  <p className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                    <TrendingUp size={14} className="text-amber-500" /> Evolución del peso
+                  <p className="text-sm font-semibold text-ink flex items-center gap-2">
+                    <TrendingUp size={14} className="text-warn" /> Evolución del peso
                   </p>
                   <button onClick={() => setWeightModal(true)}
-                    className="text-xs text-amber-700 flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 transition-all">
+                    className="text-xs text-warn flex items-center gap-1 px-2 py-1 rounded-lg bg-warn/15 hover:bg-warn/20 transition-all">
                     <Plus size={10} /> Agregar
                   </button>
                 </div>
                 <ResponsiveContainer width="100%" height={140}>
                   <LineChart data={weightChartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                    <XAxis dataKey="date" tick={{ fontSize: 9, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 9, fill: '#9CA3AF' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--muted)' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 12, fill: 'var(--muted)' }} axisLine={false} tickLine={false} domain={['auto', 'auto']} />
                     <Tooltip
-                      contentStyle={{ background: '#FFF', border: '1px solid #E5E7EB', borderRadius: '10px', fontSize: '12px', color: '#111827' }}
+                      contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: '10px', fontSize: '12px', color: 'var(--ink)' }}
                       formatter={(v) => [`${v} kg`, 'Peso']} />
-                    <Line type="monotone" dataKey="weight" stroke="#F59E0B" strokeWidth={2.5} dot={{ fill: '#F59E0B', r: 3 }} />
+                    <Line type="monotone" dataKey="weight" stroke="var(--warn)" strokeWidth={2.5} dot={{ fill: 'var(--warn)', r: 3 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="p-5 rounded-2xl border border-gray-100 bg-gray-50 text-center">
-                <Scale size={28} className="mx-auto text-gray-300 mb-2" />
-                <p className="text-gray-400 text-sm mb-3">Registra al menos 2 pesajes para ver la gráfica</p>
+              <div className="p-5 rounded-2xl border border-line bg-card text-center">
+                <Scale size={28} className="mx-auto text-ink-2 mb-2" />
+                <p className="text-muted text-sm mb-3">Registra al menos 2 pesajes para ver la gráfica</p>
                 <Button variant="glow" size="sm" onClick={() => setWeightModal(true)}>
                   <Plus size={14} /> Registrar peso
                 </Button>
@@ -880,20 +682,23 @@ export default function PhysicalPage() {
 
             {measurements.length > 0 && (
               <div>
-                <p className="text-xs text-gray-400 uppercase tracking-wider font-medium mb-2">Historial de peso</p>
+                <p className="text-xs text-muted font-medium mb-2">Historial de peso</p>
                 <div className="space-y-1.5">
                   {measurements.filter(m => m.weight).slice(0, 8).map(m => (
-                    <div key={m.id} className="flex items-center gap-3 px-3 py-2 rounded-xl bg-gray-50 border border-gray-100">
-                      <Scale size={14} className="text-amber-500 shrink-0" />
-                      <span className="text-sm font-bold text-gray-900 tabular-nums">{m.weight} kg</span>
-                      <span className="text-xs text-gray-400">
-                        {format(new Date(m.date), "d 'de' MMMM", { locale: es })}
+                    <div key={m.id} className="flex items-center gap-3 px-3 py-2 rounded-xl bg-fill border border-line">
+                      <Scale size={14} className="text-warn shrink-0" />
+                      <span className="text-sm font-bold text-ink tabular-nums">{m.weight} kg</span>
+                      <span className="text-xs text-muted">
+                        {format(parseDay(m.date), "d 'de' MMMM", { locale: es })}
                       </span>
                     </div>
                   ))}
                 </div>
               </div>
             )}
+            <StrengthChart />
+            <BodyMeasures />
+            <ProgressPhotos />
           </motion.div>
         )}
       </AnimatePresence>
@@ -919,7 +724,7 @@ export default function PhysicalPage() {
           <Input label="Tamaño de mi pote (ml)" type="number" min={50} max={2000} step={50} placeholder="500"
             value={wcMl} onChange={e => setWcMl(e.target.value)} icon={<Droplets size={14} />} />
           {wcGoal && wcMl && (
-            <p className="text-xs text-cyan-600">
+            <p className="text-xs text-info">
               → {Math.ceil(Number(wcGoal) / (Number(wcMl) / 1000))} potes para alcanzar la meta
             </p>
           )}

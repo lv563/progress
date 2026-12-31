@@ -18,10 +18,10 @@ import { cn } from '@/lib/utils/cn'
 import type { PomodoroMode } from '@/types'
 
 const MODE_META: Record<PomodoroMode, { label: string; icon: React.ReactNode; color: string; tip: string }> = {
-  'focus':       { label: 'Foco',           icon: <Zap size={14}/>,    color: '#EF4444', tip: 'Modo de máxima concentración' },
-  'short-break': { label: 'Descanso corto', icon: <Coffee size={14}/>, color: '#888888', tip: 'Descansa los ojos, estírate' },
-  'long-break':  { label: 'Descanso largo', icon: <Leaf size={14}/>,   color: '#888888', tip: 'Recarga completa · bien ganado' },
-  'deep-work':   { label: 'Deep Work',      icon: <Flame size={14}/>,  color: '#EF4444', tip: '90 min de trabajo profundo' },
+  'focus':       { label: 'Foco',           icon: <Zap size={14}/>,    color: 'var(--brand)', tip: 'Modo de máxima concentración' },
+  'short-break': { label: 'Descanso corto', icon: <Coffee size={14}/>, color: 'var(--muted)', tip: 'Descansa los ojos, estírate' },
+  'long-break':  { label: 'Descanso largo', icon: <Leaf size={14}/>,   color: 'var(--muted)', tip: 'Recarga completa · bien ganado' },
+  'deep-work':   { label: 'Deep Work',      icon: <Flame size={14}/>,  color: 'var(--brand)', tip: '90 min de trabajo profundo' },
 }
 
 const MOTIVATIONAL: Record<PomodoroMode, string[]> = {
@@ -53,19 +53,19 @@ function GrowingTree({ count }: { count: number }) {
         {show(4) && <motion.circle cx="70" cy="78" r="24" fill="rgba(34,197,94,0.5)" {...fi(0.3)} />}
         {show(5) && <motion.circle cx="55" cy="87" r="13" fill="rgba(22,163,74,0.45)" {...fi(0.1)} />}
         {show(5) && <motion.circle cx="85" cy="87" r="13" fill="rgba(22,163,74,0.45)" {...fi(0.2)} />}
-        {show(5) && <motion.circle cx="40" cy="101" r="5.5" fill="#EF4444" {...fi(0.3)} />}
-        {show(6) && <motion.circle cx="100" cy="98" r="5.5" fill="#EF4444" {...fi(0.1)} />}
-        {show(7) && <motion.circle cx="70" cy="66" r="5.5" fill="#EF4444" {...fi(0.2)} />}
+        {show(5) && <motion.circle cx="40" cy="101" r="5.5" fill="var(--brand)" {...fi(0.3)} />}
+        {show(6) && <motion.circle cx="100" cy="98" r="5.5" fill="var(--brand)" {...fi(0.1)} />}
+        {show(7) && <motion.circle cx="70" cy="66" r="5.5" fill="var(--brand)" {...fi(0.2)} />}
         {show(8) && <motion.circle cx="70" cy="56" r="20" fill="rgba(234,179,8,0.15)" {...fi(0)} />}
         {show(8) && (
           <>
-            <motion.path d="M35 42 L35 52 M30 47 L40 47" stroke="#FCD34D" strokeWidth="1.5" strokeLinecap="round" {...fi(0.1)} />
-            <motion.path d="M105 46 L105 56 M100 51 L110 51" stroke="#FCD34D" strokeWidth="1.5" strokeLinecap="round" {...fi(0.2)} />
-            <motion.path d="M70 26 L70 36 M65 31 L75 31" stroke="#FCD34D" strokeWidth="1.5" strokeLinecap="round" {...fi(0.3)} />
+            <motion.path d="M35 42 L35 52 M30 47 L40 47" stroke="var(--warn)" strokeWidth="1.5" strokeLinecap="round" {...fi(0.1)} />
+            <motion.path d="M105 46 L105 56 M100 51 L110 51" stroke="var(--warn)" strokeWidth="1.5" strokeLinecap="round" {...fi(0.2)} />
+            <motion.path d="M70 26 L70 36 M65 31 L75 31" stroke="var(--warn)" strokeWidth="1.5" strokeLinecap="round" {...fi(0.3)} />
           </>
         )}
       </svg>
-      <p className="text-[10px] font-medium" style={{ color: stage > 0 ? '#22c55e80' : '#374151' }}>
+      <p className="text-xs font-medium" style={{ color: stage > 0 ? 'var(--brand)' : 'var(--muted)' }}>
         {stage > 0 ? STAGE_LABELS[stage] : 'Completa una sesión para plantar'}
       </p>
     </div>
@@ -95,24 +95,24 @@ function HistoryModal({ open, onClose }: { open: boolean; onClose: () => void })
     <Modal open={open} onClose={onClose} title="Historial de sesiones">
       <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
         {grouped.length === 0 ? (
-          <div className="text-center py-10 text-gray-600 text-sm">Sin sesiones registradas aún</div>
+          <div className="text-center py-10 text-muted text-sm">Sin sesiones registradas aún</div>
         ) : grouped.map(({ date, sessions: ss, totalMinutes }) => (
           <div key={date.toDateString()}>
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-black text-gray-400 capitalize tracking-wide">
+              <p className="text-xs font-bold text-muted first-letter:uppercase ">
                 {format(date, "EEEE d 'de' MMMM", { locale: es })}
               </p>
-              <span className="text-[10px] text-gray-600">{Math.round(totalMinutes / 60 * 10) / 10}h · {ss.length} ses.</span>
+              <span className="text-xs text-muted">{Math.round(totalMinutes / 60 * 10) / 10}h · {ss.length} ses.</span>
             </div>
             <div className="space-y-1">
               {ss.map(s => {
                 const m = MODE_META[s.mode ?? 'focus']
                 return (
-                  <div key={s.id} className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/6">
+                  <div key={s.id} className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-fill border border-line">
                     <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: m.color }} />
-                    <span className="text-xs text-gray-400 flex-1 truncate">{s.taskTitle ?? m.label}</span>
+                    <span className="text-xs text-muted flex-1 truncate">{s.taskTitle ?? m.label}</span>
                     <span className="text-xs font-mono font-bold" style={{ color: m.color }}>{s.duration}min</span>
-                    <span className="text-[10px] text-gray-600">
+                    <span className="text-xs text-muted">
                       {new Date(s.startedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
@@ -198,25 +198,27 @@ export default function PomodoroPage() {
 
   const quote = MOTIVATIONAL[currentMode][quoteIdx % MOTIVATIONAL[currentMode].length]
 
-  const TimerCore = ({ large = false }: { large?: boolean }) => {
+  const timerCore = (large = false) => {
     const ringSize = large ? 280 : 220
     const strokeW = large ? 12 : 10
     return (
       <div className="flex flex-col items-center gap-5">
         {/* Mode tabs */}
-        <div className="flex gap-0.5 p-1 rounded-xl bg-white/[0.04] border border-white/6">
+        <div className="flex gap-0.5 p-1 rounded-xl bg-fill border border-line">
           {(['focus', 'short-break', 'long-break', 'deep-work'] as PomodoroMode[]).map(mode => {
             const m = MODE_META[mode]
             const active = currentMode === mode
             return (
               <button
                 key={mode}
+                aria-label={m.label}
+                aria-pressed={active}
                 onClick={() => { stopTimer(); startTimer(mode) }}
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
-                  active ? 'text-white' : 'text-gray-600 hover:text-gray-400'
+                  active ? 'text-ink' : 'text-muted hover:text-muted'
                 )}
-                style={active ? { background: `${m.color}20`, color: m.color } : undefined}
+                style={active ? { background: `color-mix(in srgb, ${m.color} 13%, transparent)`, color: m.color } : undefined}
               >
                 {m.icon}
                 <span className="hidden sm:inline">{m.label}</span>
@@ -230,7 +232,7 @@ export default function PomodoroPage() {
           {isRunning && (
             <motion.div
               className="absolute rounded-full pointer-events-none"
-              style={{ width: ringSize + 40, height: ringSize + 40, background: `radial-gradient(circle, ${meta.color}10 0%, transparent 70%)` }}
+              style={{ width: ringSize + 40, height: ringSize + 40, background: `radial-gradient(circle, color-mix(in srgb, ${meta.color} 6%, transparent) 0%, transparent 70%)` }}
               animate={{ scale: [1, 1.08, 1], opacity: [0.5, 1, 0.5] }}
               transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
             />
@@ -242,7 +244,7 @@ export default function PomodoroPage() {
                   key={secondsLeft}
                   initial={{ scale: 0.96 }}
                   animate={{ scale: 1 }}
-                  className="font-mono font-black text-white tabular-nums"
+                  className="font-mono font-bold text-ink tabular-nums"
                   style={{ fontSize: large ? '4rem' : '3.25rem', lineHeight: 1 }}
                 >
                   {formatTime(secondsLeft)}
@@ -252,7 +254,7 @@ export default function PomodoroPage() {
                   <p className="text-xs font-bold">{meta.label}</p>
                 </div>
                 {currentTaskTitle && (
-                  <p className="text-[10px] text-gray-500 mt-1.5 max-w-[120px] text-center truncate">📌 {currentTaskTitle}</p>
+                  <p className="text-xs text-muted mt-1.5 max-w-[120px] text-center truncate">📌 {currentTaskTitle}</p>
                 )}
               </div>
             </ProgressRing>
@@ -266,7 +268,7 @@ export default function PomodoroPage() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="text-xs text-gray-600 text-center max-w-xs italic"
+            className="text-xs text-muted text-center max-w-xs italic"
           >
             "{quote}"
           </motion.p>
@@ -279,8 +281,8 @@ export default function PomodoroPage() {
               onClick={() => startTimer(currentMode)}
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.97 }}
-              className="flex items-center gap-2 px-8 py-3 rounded-2xl font-black text-sm text-white transition-all"
-              style={{ background: meta.color, boxShadow: `0 0 24px ${meta.color}40` }}
+              className="flex items-center gap-2 px-8 py-3 rounded-2xl font-bold text-sm text-bg transition-all"
+              style={{ background: meta.color }}
             >
               <Play size={18} /> Iniciar
             </motion.button>
@@ -290,13 +292,13 @@ export default function PomodoroPage() {
               <motion.button
                 onClick={pauseTimer}
                 whileTap={{ scale: 0.97 }}
-                className="flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm text-white border border-white/10 bg-white/8 hover:bg-white/12 transition-all"
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm text-ink border border-line bg-fill hover:bg-fill-2 transition-all"
               >
                 <Pause size={18} /> Pausar
               </motion.button>
-              <button
+              <button aria-label="Terminar sesión"
                 onClick={() => { if (currentMode === 'focus' || currentMode === 'deep-work') completeSession(); else stopTimer() }}
-                className="w-11 h-11 rounded-2xl bg-white/5 border border-white/8 flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all"
+                className="w-11 h-11 rounded-2xl bg-fill border border-line flex items-center justify-center text-muted hover:text-ink hover:bg-fill-2 transition-all"
               >
                 <SkipForward size={18} />
               </button>
@@ -307,14 +309,14 @@ export default function PomodoroPage() {
               <motion.button
                 onClick={resumeTimer}
                 whileHover={{ scale: 1.04 }}
-                className="flex items-center gap-2 px-8 py-3 rounded-2xl font-black text-sm text-white"
-                style={{ background: meta.color, boxShadow: `0 0 24px ${meta.color}40` }}
+                className="flex items-center gap-2 px-8 py-3 rounded-2xl font-bold text-sm text-bg"
+                style={{ background: meta.color }}
               >
                 <Play size={18} /> Continuar
               </motion.button>
-              <button
+              <button aria-label="Detener"
                 onClick={stopTimer}
-                className="w-11 h-11 rounded-2xl bg-white/5 border border-white/8 flex items-center justify-center text-gray-500 hover:text-white transition-all"
+                className="w-11 h-11 rounded-2xl bg-fill border border-line flex items-center justify-center text-muted hover:text-ink transition-all"
               >
                 <Square size={18} />
               </button>
@@ -332,13 +334,13 @@ export default function PomodoroPage() {
                 className="rounded-full transition-all"
                 style={{
                   width: filled ? 10 : 8, height: filled ? 10 : 8,
-                  background: filled ? meta.color : 'rgba(255,255,255,0.08)',
-                  boxShadow: filled ? `0 0 8px ${meta.color}60` : 'none',
+                  background: filled ? meta.color : 'var(--line)',
+
                 }}
               />
             )
           })}
-          <span className="text-xs text-gray-600 ml-1 font-bold">
+          <span className="text-xs text-muted ml-1 font-bold">
             {(sessionCount % config.sessionsBeforeLong) + 1}/{config.sessionsBeforeLong}
           </span>
         </div>
@@ -355,15 +357,15 @@ export default function PomodoroPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-[#0A0A0A] flex items-center justify-center"
+            className="fixed inset-0 m-0 z-40 bg-bg flex items-center justify-center"
           >
-            <button
+            <button aria-label="Salir de pantalla completa"
               onClick={() => setFullscreen(false)}
-              className="absolute top-6 right-6 w-10 h-10 rounded-xl bg-white/8 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-colors"
+              className="absolute top-6 right-6 w-10 h-10 rounded-xl bg-fill border border-line flex items-center justify-center text-muted hover:text-ink transition-colors"
             >
               <Minimize2 size={18} />
             </button>
-            <TimerCore large />
+            {timerCore(true)}
           </motion.div>
         )}
       </AnimatePresence>
@@ -373,25 +375,25 @@ export default function PomodoroPage() {
         {/* Header */}
         <motion.div variants={fadeUp} className="flex items-center justify-between">
           <div>
-            <p className="text-[9px] tracking-[0.4em] text-[#EF4444] font-black uppercase mb-0.5">FOCUS</p>
-            <h1 className="text-2xl font-black text-white flex items-center gap-2">
-              <Timer size={22} className="text-[#EF4444]" /> Pomodoro
+            <p className="text-xs text-brand font-bold mb-0.5">Foco</p>
+            <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
+              <Timer size={22} className="text-brand" /> Pomodoro
             </h1>
           </div>
           <div className="flex gap-1 items-center">
             {streak > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/20">
-                <Flame size={14} className="text-[#EF4444]" />
-                <span className="text-xs font-bold text-[#EF4444]">{streak} días</span>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand/10 border border-brand/20">
+                <Flame size={14} className="text-brand" />
+                <span className="text-xs font-bold text-brand">{streak} días</span>
               </div>
             )}
-            <button onClick={() => setHistoryOpen(true)} className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all">
+            <button aria-label="Historial" onClick={() => setHistoryOpen(true)} className="w-8 h-8 rounded-lg bg-fill flex items-center justify-center text-muted hover:text-ink hover:bg-fill-2 transition-all">
               <History size={16} />
             </button>
-            <button onClick={() => setSettingsOpen(true)} className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all">
+            <button aria-label="Configurar pomodoro" onClick={() => setSettingsOpen(true)} className="w-8 h-8 rounded-lg bg-fill flex items-center justify-center text-muted hover:text-ink hover:bg-fill-2 transition-all">
               <Settings2 size={16} />
             </button>
-            <button onClick={() => setFullscreen(true)} className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-gray-500 hover:text-white hover:bg-white/10 transition-all">
+            <button aria-label="Pantalla completa" onClick={() => setFullscreen(true)} className="w-8 h-8 rounded-lg bg-fill flex items-center justify-center text-muted hover:text-ink hover:bg-fill-2 transition-all">
               <Maximize2 size={16} />
             </button>
           </div>
@@ -399,15 +401,15 @@ export default function PomodoroPage() {
 
         {/* Main timer card */}
         <motion.div variants={fadeUp}>
-          <div className="rounded-2xl border border-white/8 bg-[#111] p-6 md:p-10 flex flex-col items-center transition-all duration-700">
-            <TimerCore />
+          <div className="rounded-2xl border border-line bg-card p-6 md:p-10 flex flex-col items-center transition-all duration-700">
+            {timerCore()}
             {/* Task input */}
             <div className="mt-6 w-full max-w-xs">
               <input
                 value={currentTaskTitle}
                 onChange={e => setCurrentTask(e.target.value)}
                 placeholder="¿En qué estás trabajando? (opcional)"
-                className="w-full h-9 rounded-xl bg-white/5 border border-white/10 text-sm text-gray-300 placeholder-gray-600 px-3 focus:outline-none focus:border-white/20 transition-colors"
+                className="w-full h-9 rounded-xl bg-fill border border-line text-sm text-ink-2 placeholder-muted px-3 focus:outline-none focus:border-line-2 transition-colors"
               />
             </div>
           </div>
@@ -416,14 +418,14 @@ export default function PomodoroPage() {
         {/* Stats row */}
         <motion.div variants={fadeUp} className="grid grid-cols-3 gap-3">
           {[
-            { value: `${todaySessions.length}`, label: 'Pomodoros hoy', pct: Math.min(100, (todaySessions.length / config.sessionsBeforeLong) * 100), color: '#EF4444' },
-            { value: `${Math.round(todaySessions.reduce((a, s) => a + s.duration, 0) / 60 * 10) / 10}h`, label: 'Foco hoy', pct: Math.min(100, (todaySessions.reduce((a,s)=>a+s.duration,0) / 60 / 8) * 100), color: '#EF4444' },
-            { value: `${Math.round(getWeekMinutes() / 60 * 10) / 10}h`, label: 'Esta semana', pct: Math.min(100, (getWeekMinutes() / 60 / 40) * 100), color: '#CCCCCC' },
+            { value: `${todaySessions.length}`, label: 'Pomodoros hoy', pct: Math.min(100, (todaySessions.length / config.sessionsBeforeLong) * 100), color: 'var(--brand)' },
+            { value: `${Math.round(todaySessions.reduce((a, s) => a + s.duration, 0) / 60 * 10) / 10}h`, label: 'Foco hoy', pct: Math.min(100, (todaySessions.reduce((a,s)=>a+s.duration,0) / 60 / 8) * 100), color: 'var(--brand)' },
+            { value: `${Math.round(getWeekMinutes() / 60 * 10) / 10}h`, label: 'Esta semana', pct: Math.min(100, (getWeekMinutes() / 60 / 40) * 100), color: 'var(--ink-2)' },
           ].map(s => (
-            <div key={s.label} className="rounded-2xl border border-white/8 bg-[#111] p-4 text-center relative group">
-              <p className="text-2xl font-black text-white tabular-nums">{s.value}</p>
-              <p className="text-[11px] text-gray-600 mt-1">{s.label}</p>
-              <div className="h-0.5 rounded-full bg-white/6 mt-3 overflow-hidden">
+            <div key={s.label} className="rounded-2xl border border-line bg-card p-4 text-center relative group">
+              <p className="text-2xl font-bold text-ink tabular-nums">{s.value}</p>
+              <p className="text-xs text-muted mt-1">{s.label}</p>
+              <div className="h-0.5 rounded-full bg-fill mt-3 overflow-hidden">
                 <div className="h-full rounded-full transition-all" style={{ width: `${s.pct}%`, background: s.color }} />
               </div>
             </div>
@@ -432,16 +434,16 @@ export default function PomodoroPage() {
 
         {/* Growing tree */}
         <motion.div variants={fadeUp}>
-          <div className="rounded-2xl border border-white/8 bg-[#111] p-5 flex flex-col items-center gap-2">
-            <p className="text-[9px] tracking-[0.4em] text-gray-600 font-black uppercase self-start">TU ÁRBOL DE HOY</p>
+          <div className="rounded-2xl border border-line bg-card p-5 flex flex-col items-center gap-2">
+            <p className="text-xs text-muted font-bold self-start">Tu árbol de hoy</p>
             <GrowingTree count={todaySessions.length} />
             <div className="flex gap-1 mt-1">
               {Array.from({ length: 8 }, (_, i) => (
                 <div key={i} className="h-1 rounded-full transition-all"
-                  style={{ width: i < todaySessions.length ? 14 : 10, background: i < todaySessions.length ? '#22c55e' : 'rgba(255,255,255,0.06)' }} />
+                  style={{ width: i < todaySessions.length ? 14 : 10, background: i < todaySessions.length ? 'var(--brand)' : 'var(--line)' }} />
               ))}
             </div>
-            <p className="text-[10px] text-gray-600">{todaySessions.length}/8 sesiones hoy</p>
+            <p className="text-xs text-muted">{todaySessions.length}/8 sesiones hoy</p>
           </div>
         </motion.div>
 
@@ -453,10 +455,10 @@ export default function PomodoroPage() {
         {/* Today sessions */}
         {todaySessions.length > 0 && (
           <motion.div variants={fadeUp}>
-            <div className="rounded-2xl border border-white/8 bg-[#111] p-5">
+            <div className="rounded-2xl border border-line bg-card p-5">
               <div className="flex items-center justify-between mb-4">
-                <p className="text-[9px] tracking-[0.4em] text-gray-600 font-black">SESIONES DE HOY</p>
-                <button onClick={() => setHistoryOpen(true)} className="text-xs text-[#EF4444] hover:text-red-400 transition-colors font-bold">
+                <p className="text-xs text-muted font-bold">Sesiones de hoy</p>
+                <button onClick={() => setHistoryOpen(true)} className="text-xs text-brand hover:text-danger transition-colors font-bold">
                   Ver todo →
                 </button>
               </div>
@@ -478,9 +480,9 @@ export default function PomodoroPage() {
                   return (
                     <div key={s.id} className="flex items-center gap-3 text-sm py-1">
                       <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: m.color }} />
-                      <span className="text-gray-500 flex-1 truncate text-xs">{s.taskTitle ?? m.label}</span>
+                      <span className="text-muted flex-1 truncate text-xs">{s.taskTitle ?? m.label}</span>
                       <span className="text-xs font-mono font-bold" style={{ color: m.color }}>{s.duration}min</span>
-                      <span className="text-[10px] text-gray-600">
+                      <span className="text-xs text-muted">
                         {new Date(s.startedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
@@ -504,12 +506,12 @@ export default function PomodoroPage() {
           ].map(({ key, label, unit, min, max }) => (
             <div key={key}>
               <div className="flex justify-between mb-2">
-                <label className="text-sm text-gray-500">{label}</label>
-                <span className="text-sm text-white font-mono font-black">{(config as any)[key]}{unit}</span>
+                <label className="text-sm text-muted">{label}</label>
+                <span className="text-sm text-ink font-mono font-bold">{(config as any)[key]}{unit}</span>
               </div>
               <input type="range" min={min} max={max} value={(config as any)[key]}
                 onChange={e => usePomodoroStore.getState().setConfig({ [key]: Number(e.target.value) })}
-                className="w-full" style={{ accentColor: '#EF4444' }} />
+                className="w-full" style={{ accentColor: 'var(--brand)' }} />
             </div>
           ))}
           <div className="grid grid-cols-2 gap-3 pt-1">
@@ -520,8 +522,8 @@ export default function PomodoroPage() {
               <label key={key} className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={(config as any)[key]}
                   onChange={e => usePomodoroStore.getState().setConfig({ [key]: e.target.checked })}
-                  className="rounded" style={{ accentColor: '#EF4444' }} />
-                <span className="text-sm text-gray-500">{label}</span>
+                  className="rounded" style={{ accentColor: 'var(--brand)' }} />
+                <span className="text-sm text-muted">{label}</span>
               </label>
             ))}
           </div>

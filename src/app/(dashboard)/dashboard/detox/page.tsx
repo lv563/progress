@@ -2,12 +2,22 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Ban, Plus, RotateCcw, Trash2, AlertTriangle, X, Check, Trophy, Clock } from 'lucide-react'
+import { Ban, Plus, RotateCcw, AlertTriangle, X, Check, Trophy, Clock } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Button } from '@/components/ui/Button'
 import { stagger, fadeUp } from '@/lib/utils/motion'
 import { useDetoxStore } from '@/stores/detox.store'
 import type { DetoxHabit } from '@/stores/detox.store'
+import { parseDay } from '@/lib/utils/localDate'
+import { useControlStore } from '@/stores/control.store'
+import { CONTROL_EVIDENCE, EVIDENCE_LIMIT, HELP_TEXT } from '@/data/controlProgram'
+import { AdviceList } from '@/components/ui/AdviceList'
+import { Tabs } from '@/components/ui/Field'
+import { box, DeleteButton } from '@/components/spiritual/ui'
+import { ControlStart } from '@/components/control/ControlStart'
+import { ControlToday } from '@/components/control/ControlToday'
+import { ControlProgress } from '@/components/control/ControlProgress'
+import { ControlPlan } from '@/components/control/ControlPlan'
 
 const ICONS = ['🚬', '🍺', '🍔', '📱', '🎮', '💊', '☕', '🍫', '😤', '🛋️', '💸', '🎰', '📺', '🍕', '😡', '🌙', '🍷', '🧁']
 const COLORS = ['#EF4444', '#F97316', '#EAB308', '#10B981', '#3B82F6', '#7C3AED', '#EC4899', '#64748B']
@@ -70,35 +80,33 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
   }
 
   return (
-    <GlassCard className="p-5 flex flex-col gap-4" style={{ borderColor: `${habit.color}40` }}>
+    <GlassCard className="p-5 flex flex-col gap-4" style={{ borderColor: `color-mix(in srgb, ${habit.color} 25%, transparent)` }}>
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style={{ background: `${habit.color}20` }}>
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style={{ background: `color-mix(in srgb, ${habit.color} 13%, transparent)` }}>
             {habit.icon}
           </div>
           <div>
-            <h3 className="font-bold text-gray-900 leading-tight">{habit.name}</h3>
+            <h3 className="font-bold text-ink leading-tight">{habit.name}</h3>
             {habit.description && (
-              <p className="text-xs text-gray-500 mt-0.5 leading-snug">{habit.description}</p>
+              <p className="text-xs text-muted mt-0.5 leading-snug">{habit.description}</p>
             )}
           </div>
         </div>
-        <button onClick={() => deleteHabit(habit.id)} className="text-gray-400 hover:text-red-600 transition-colors p-1 shrink-0">
-          <Trash2 size={14} />
-        </button>
+        <DeleteButton label={habit.name} onDelete={() => deleteHabit(habit.id)} />
       </div>
 
       {/* Timer display */}
-      <div className="rounded-2xl py-5 px-4 text-center" style={{ background: `${habit.color}12` }}>
+      <div className="rounded-2xl py-5 px-4 text-center" style={{ background: `color-mix(in srgb, ${habit.color} 7%, transparent)` }}>
         {achieved && (
           <div className="flex items-center justify-center gap-1.5 mb-2">
-            <Trophy size={13} className="text-yellow-600" />
-            <span className="text-xs font-bold text-yellow-600 uppercase tracking-wide">Meta alcanzada</span>
+            <Trophy size={13} className="text-warn" />
+            <span className="text-xs font-bold text-warn ">Meta alcanzada</span>
           </div>
         )}
-        <div className="text-4xl font-black text-gray-900 tracking-tight">{elapsed.primary}</div>
-        <div className="text-xs text-gray-500 mt-1">{elapsed.secondary}</div>
+        <div className="text-4xl font-bold text-ink ">{elapsed.primary}</div>
+        <div className="text-xs text-muted mt-1">{elapsed.secondary}</div>
         <div className="text-xs font-medium mt-2" style={{ color: habit.color }}>
           sin {habit.name.toLowerCase()}
         </div>
@@ -108,10 +116,10 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
       {progress !== null && (
         <div>
           <div className="flex justify-between text-xs mb-1.5">
-            <span className="text-gray-500">Meta: {habit.targetDays} días</span>
+            <span className="text-muted">Meta: {habit.targetDays} días</span>
             <span className="font-semibold" style={{ color: habit.color }}>{Math.round(progress)}%</span>
           </div>
-          <div className="h-1.5 rounded-full bg-gray-200 overflow-hidden">
+          <div className="h-1.5 rounded-full bg-fill-2 overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${progress}%` }}
@@ -125,13 +133,13 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
 
       {/* Stats row */}
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl bg-gray-50 px-3 py-2 text-center">
-          <div className="text-base font-bold text-gray-900">{habit.relapses.length}</div>
-          <div className="text-xs text-gray-400">recaídas</div>
+        <div className="rounded-xl bg-fill px-3 py-2 text-center">
+          <div className="text-base font-bold text-ink">{habit.relapses.length}</div>
+          <div className="text-xs text-muted">recaídas</div>
         </div>
-        <div className="rounded-xl bg-gray-50 px-3 py-2 text-center">
-          <div className="text-base font-bold text-gray-900">{bestStreak}d</div>
-          <div className="text-xs text-gray-400">racha actual</div>
+        <div className="rounded-xl bg-fill px-3 py-2 text-center">
+          <div className="text-base font-bold text-ink">{bestStreak}d</div>
+          <div className="text-xs text-muted">racha actual</div>
         </div>
       </div>
 
@@ -140,7 +148,7 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
         <div>
           <button
             onClick={() => setShowHistory(!showHistory)}
-            className="text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1.5 transition-colors w-full"
+            className="text-xs text-muted hover:text-ink-2 flex items-center gap-1.5 transition-colors w-full"
           >
             <Clock size={11} />
             Historial de recaídas ({habit.relapses.length})
@@ -156,11 +164,11 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
               >
                 <div className="mt-2 space-y-1 max-h-28 overflow-y-auto pr-1">
                   {[...habit.relapses].reverse().map((r, i) => (
-                    <div key={r.id} className="flex items-start gap-2 text-xs py-1 border-b border-gray-100 last:border-0">
-                      <span className="text-gray-400 shrink-0">
-                        {new Date(r.date).toLocaleDateString('es', { day: 'numeric', month: 'short', year: '2-digit' })}
+                    <div key={r.id} className="flex items-start gap-2 text-xs py-1 border-b border-line last:border-0">
+                      <span className="text-muted shrink-0">
+                        {parseDay(r.date).toLocaleDateString('es', { day: 'numeric', month: 'short', year: '2-digit' })}
                       </span>
-                      {r.note && <span className="text-gray-500 truncate">{r.note}</span>}
+                      {r.note && <span className="text-muted truncate">{r.note}</span>}
                     </div>
                   ))}
                 </div>
@@ -179,7 +187,7 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setConfirmRelapse(true)}
-            className="w-full py-2.5 rounded-xl border border-red-500/20 text-red-600 text-sm hover:bg-red-500/10 transition-colors flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-xl border border-danger/20 text-danger text-sm hover:bg-danger/10 transition-colors flex items-center justify-center gap-2"
           >
             <RotateCcw size={13} /> Recaída — reiniciar contador
           </motion.button>
@@ -191,7 +199,7 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
             exit={{ opacity: 0 }}
             className="space-y-2.5"
           >
-            <p className="text-xs text-amber-600 flex items-center gap-1.5">
+            <p className="text-xs text-warn flex items-center gap-1.5">
               <AlertTriangle size={12} />
               El contador se reiniciará a 0. ¿Seguro?
             </p>
@@ -199,18 +207,18 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
               value={relapseNote}
               onChange={e => setRelapseNote(e.target.value)}
               placeholder="Nota opcional (ej: estrés laboral)"
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs text-gray-700 placeholder:text-gray-400 outline-none focus:border-gray-200"
+              className="w-full bg-fill border border-line rounded-xl px-3 py-2 text-xs text-ink-2 placeholder:text-muted outline-none focus:border-line"
             />
             <div className="flex gap-2">
               <button
                 onClick={handleRelapse}
-                className="flex-1 py-2 rounded-xl bg-red-500/20 text-red-600 text-xs font-bold hover:bg-red-500/30 transition-colors"
+                className="flex-1 py-2 rounded-xl bg-danger/20 text-danger text-xs font-bold hover:bg-danger/30 transition-colors"
               >
                 Confirmar recaída
               </button>
-              <button
+              <button aria-label="Cerrar"
                 onClick={() => { setConfirmRelapse(false); setRelapseNote('') }}
-                className="px-3 py-2 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100 transition-colors"
+                className="px-3 py-2 rounded-xl bg-fill text-muted hover:bg-fill transition-colors"
               >
                 <X size={13} />
               </button>
@@ -222,11 +230,39 @@ function HabitCard({ habit }: { habit: DetoxHabit }) {
   )
 }
 
+type Tab = 'today' | 'progress' | 'plan' | 'why' | 'counters'
+
 export default function DetoxPage() {
+  const started = useControlStore(s => !!s.startedAt)
+  const [tab, setTab] = useState<Tab>('today')
+  const tabs: [Tab, string][] = started
+    ? [['today', 'Hoy'], ['progress', 'Avance'], ['plan', 'Plan'], ['why', 'Ciencia'], ['counters', 'Rachas']]
+    : [['today', 'Programa'], ['why', 'Ciencia'], ['counters', 'Rachas']]
+  const view = tabs.some(([id]) => id === tab) ? tab : 'today'
+  return (
+    <div className={`space-y-5 mx-auto ${view === 'counters' ? '' : 'max-w-2xl'}`}>
+      <h1 className="text-2xl font-bold text-ink">Autocontrol</h1>
+      <Tabs tabs={tabs} value={view} onChange={setTab} />
+      {view === 'today' && (started ? <ControlToday /> : <ControlStart />)}
+      {view === 'progress' && <ControlProgress />}
+      {view === 'plan' && <ControlPlan />}
+      {view === 'why' && (
+        <div className="space-y-4">
+          <AdviceList title="En qué se basa" items={CONTROL_EVIDENCE} />
+          <p className="text-sm text-ink-2 px-1">{EVIDENCE_LIMIT}</p>
+          <section className={box}><h2 className="font-bold text-ink">Cuándo pedir ayuda</h2><p className="text-[15px] text-ink-2 mt-1">{HELP_TEXT}</p></section>
+        </div>
+      )}
+      {view === 'counters' && <Counters />}
+    </div>
+  )
+}
+
+function Counters() {
   const { habits, addHabit } = useDetoxStore()
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState({
-    name: '', description: '', icon: '🚬', color: '#EF4444', targetDays: '',
+    name: '', description: '', icon: '🚬', color: 'var(--brand)', targetDays: '',
   })
 
   const handleAdd = () => {
@@ -238,13 +274,13 @@ export default function DetoxPage() {
       color: form.color,
       targetDays: form.targetDays ? parseInt(form.targetDays) : undefined,
     })
-    setForm({ name: '', description: '', icon: '🚬', color: '#EF4444', targetDays: '' })
+    setForm({ name: '', description: '', icon: '🚬', color: 'var(--brand)', targetDays: '' })
     setShowModal(false)
   }
 
   const totalRelapses = habits.reduce((a, h) => a + h.relapses.length, 0)
   const achieved = habits.filter(h => {
-    const days = Math.floor((Date.now() - new Date(h.startDate).getTime()) / 86400000)
+    const days = Math.floor((Date.now() - parseDay(h.startDate).getTime()) / 86400000)
     return h.targetDays ? days >= h.targetDays : days >= 30
   }).length
 
@@ -254,10 +290,8 @@ export default function DetoxPage() {
         {/* Header */}
         <motion.div variants={fadeUp} className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-black text-gray-900 flex items-center gap-2">
-              <Ban size={22} className="text-red-600" /> Desintoxicación
-            </h1>
-            <p className="text-sm text-gray-500 mt-0.5">Registra malos hábitos y lleva tu racha limpia</p>
+            <h2 className="text-lg font-bold text-ink">Rachas</h2>
+            <p className="text-sm text-muted mt-0.5">Cuenta los días sin otros hábitos, como el azúcar o los videojuegos.</p>
           </div>
           <Button variant="glow" onClick={() => setShowModal(true)}>
             <Plus size={14} /> Agregar
@@ -268,16 +302,16 @@ export default function DetoxPage() {
         {habits.length > 0 && (
           <motion.div variants={fadeUp} className="grid grid-cols-3 gap-3">
             <GlassCard className="p-4 text-center">
-              <div className="text-2xl font-black text-gray-900">{habits.length}</div>
-              <div className="text-xs text-gray-500 mt-0.5">En detox</div>
+              <div className="text-2xl font-bold text-ink">{habits.length}</div>
+              <div className="text-xs text-muted mt-0.5">En detox</div>
             </GlassCard>
             <GlassCard className="p-4 text-center">
-              <div className="text-2xl font-black text-red-600">{totalRelapses}</div>
-              <div className="text-xs text-gray-500 mt-0.5">Recaídas totales</div>
+              <div className="text-2xl font-bold text-danger">{totalRelapses}</div>
+              <div className="text-xs text-muted mt-0.5">Recaídas totales</div>
             </GlassCard>
             <GlassCard className="p-4 text-center">
-              <div className="text-2xl font-black text-emerald-600">{achieved}</div>
-              <div className="text-xs text-gray-500 mt-0.5">Metas logradas</div>
+              <div className="text-2xl font-bold text-brand">{achieved}</div>
+              <div className="text-xs text-muted mt-0.5">Metas logradas</div>
             </GlassCard>
           </motion.div>
         )}
@@ -286,12 +320,12 @@ export default function DetoxPage() {
         {habits.length === 0 ? (
           <motion.div variants={fadeUp}>
             <GlassCard className="p-14 flex flex-col items-center gap-4 text-center">
-              <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center">
-                <Ban size={28} className="text-red-600" />
+              <div className="w-16 h-16 rounded-full bg-danger/10 flex items-center justify-center">
+                <Ban size={28} className="text-danger" />
               </div>
               <div>
-                <p className="font-semibold text-gray-900">Sin hábitos registrados</p>
-                <p className="text-sm text-gray-500 mt-1 max-w-xs">
+                <p className="font-semibold text-ink">Sin hábitos registrados</p>
+                <p className="text-sm text-muted mt-1 max-w-xs">
                   Agrega un mal hábito que quieras eliminar y empieza a registrar tu racha limpia
                 </p>
               </div>
@@ -314,7 +348,7 @@ export default function DetoxPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-sm"
+            className="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-black/25 backdrop-blur-sm"
             onClick={e => e.target === e.currentTarget && setShowModal(false)}
           >
             <motion.div
@@ -325,35 +359,35 @@ export default function DetoxPage() {
             >
               <GlassCard className="p-6" variant="elevated">
                 <div className="flex items-center justify-between mb-5">
-                  <h3 className="text-lg font-bold text-gray-900">Nuevo hábito a eliminar</h3>
-                  <button onClick={() => setShowModal(false)} className="text-gray-500 hover:text-gray-700 transition-colors">
+                  <h3 className="text-lg font-bold text-ink">Nuevo hábito a eliminar</h3>
+                  <button aria-label="Cerrar" onClick={() => setShowModal(false)} className="text-muted hover:text-ink-2 transition-colors">
                     <X size={18} />
                   </button>
                 </div>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs text-gray-500 mb-1.5 block">Nombre del hábito *</label>
+                    <label className="text-xs text-muted mb-1.5 block">Nombre del hábito *</label>
                     <input
                       value={form.name}
                       onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                       placeholder="Ej: Fumar, Redes sociales, Comida chatarra..."
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-violet-500/50 transition-colors"
+                      className="w-full bg-fill border border-line rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-muted outline-none focus:border-brand/50 transition-colors"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs text-gray-500 mb-1.5 block">¿Por qué quieres dejarlo? (opcional)</label>
+                    <label className="text-xs text-muted mb-1.5 block">¿Por qué quieres dejarlo? (opcional)</label>
                     <input
                       value={form.description}
                       onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                       placeholder="Ej: Mejora mi salud, gasto mucho dinero..."
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-violet-500/50 transition-colors"
+                      className="w-full bg-fill border border-line rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-muted outline-none focus:border-brand/50 transition-colors"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs text-gray-500 mb-2 block">Ícono</label>
+                    <label className="text-xs text-muted mb-2 block">Ícono</label>
                     <div className="grid grid-cols-6 gap-1.5">
                       {ICONS.map(icon => (
                         <button
@@ -361,8 +395,8 @@ export default function DetoxPage() {
                           onClick={() => setForm(f => ({ ...f, icon }))}
                           className={`h-9 rounded-xl text-lg flex items-center justify-center transition-all ${
                             form.icon === icon
-                              ? 'bg-violet-500/30 ring-1 ring-violet-500/60 scale-110'
-                              : 'bg-gray-50 hover:bg-gray-100'
+                              ? 'bg-brand/30 ring-1 ring-brand/60 scale-110'
+                              : 'bg-fill hover:bg-fill'
                           }`}
                         >
                           {icon}
@@ -372,11 +406,11 @@ export default function DetoxPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs text-gray-500 mb-2 block">Color</label>
+                    <label className="text-xs text-muted mb-2 block">Color</label>
                     <div className="flex gap-2.5 flex-wrap">
                       {COLORS.map(c => (
                         <button
-                          key={c}
+                          key={c} aria-label={`Color ${c}`} aria-pressed={form.color === c}
                           onClick={() => setForm(f => ({ ...f, color: c }))}
                           className="w-8 h-8 rounded-full transition-transform hover:scale-110"
                           style={{
@@ -390,14 +424,14 @@ export default function DetoxPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs text-gray-500 mb-1.5 block">Meta en días (opcional)</label>
+                    <label className="text-xs text-muted mb-1.5 block">Meta en días (opcional)</label>
                     <input
                       type="number"
                       min="1"
                       value={form.targetDays}
                       onChange={e => setForm(f => ({ ...f, targetDays: e.target.value }))}
                       placeholder="Ej: 30, 90, 365..."
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-violet-500/50 transition-colors"
+                      className="w-full bg-fill border border-line rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-muted outline-none focus:border-brand/50 transition-colors"
                     />
                   </div>
 

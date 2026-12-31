@@ -1,8 +1,10 @@
 'use client'
 
 import { create } from 'zustand'
+import { differenceInCalendarDays } from 'date-fns'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
+import { localDate, parseDay } from '@/lib/utils/localDate'
 
 const genId = () => Math.random().toString(36).slice(2, 9)
 
@@ -202,7 +204,7 @@ export const useWinterArcStore = create<WinterArcStore>()(
       },
 
       logDay: (log) => {
-        const today = new Date().toISOString().slice(0, 10)
+        const today = localDate()
         get().logDayForDate(today, log)
       },
 
@@ -236,14 +238,13 @@ export const useWinterArcStore = create<WinterArcStore>()(
       getCurrentDay: () => {
         const { config } = get()
         if (!config) return 0
-        const diff = Date.now() - new Date(config.startDate).getTime()
-        return Math.max(1, Math.min(config.duration, Math.ceil(diff / 86400000)))
+        return Math.max(1, Math.min(config.duration, differenceInCalendarDays(new Date(), parseDay(config.startDate)) + 1))
       },
 
       getDaysLeft: () => {
         const { config } = get()
         if (!config) return 0
-        return Math.max(0, Math.ceil((new Date(config.endDate).getTime() - Date.now()) / 86400000))
+        return Math.max(0, differenceInCalendarDays(parseDay(config.endDate), new Date()))
       },
 
       getColdStreak: () => {
@@ -253,10 +254,10 @@ export const useWinterArcStore = create<WinterArcStore>()(
         let streak = 0
         for (let i = 0; i < 365; i++) {
           const d = new Date(); d.setDate(d.getDate() - i)
-          const key = d.toISOString().slice(0, 10)
+          const key = localDate(d)
           const log = dayLogs.find(dl => dl.date === key)
           if (log && log.score >= threshold) streak++
-          else break
+          else if (i > 0) break
         }
         return streak
       },
@@ -295,7 +296,7 @@ export const useWinterArcStore = create<WinterArcStore>()(
       getWeekAverage: () => {
         const { dayLogs } = get()
         const weekLogs = dayLogs.filter(d => {
-          const diff = (Date.now() - new Date(d.date).getTime()) / 86400000
+          const diff = (Date.now() - parseDay(d.date).getTime()) / 86400000
           return diff <= 7
         })
         if (!weekLogs.length) return 0

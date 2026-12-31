@@ -107,7 +107,9 @@ export const usePomodoroStore = create<PomodoroStore>()(
       },
 
       completeSession: () => {
-        const { currentMode, sessionCount, config, currentTaskTitle } = get()
+        const { currentMode, sessionCount, config, currentTaskTitle, timerEndAt } = get()
+        // With the tab asleep this can run long after the timer really ended
+        const endedAt = Math.min(timerEndAt ?? Date.now(), Date.now())
         const isBreak = currentMode !== 'focus' && currentMode !== 'deep-work'
         const dur = modeDur(currentMode, config)
 
@@ -115,8 +117,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
           const newCount = sessionCount + 1
           const session: PomodoroSession = {
             id: Math.random().toString(36).slice(2),
-            startedAt: new Date(Date.now() - dur * 60 * 1000).toISOString(),
-            completedAt: new Date().toISOString(),
+            startedAt: new Date(endedAt - dur * 60 * 1000).toISOString(),
+            completedAt: new Date(endedAt).toISOString(),
             duration: dur,
             mode: currentMode,
             taskTitle: currentTaskTitle || undefined,

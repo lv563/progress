@@ -14,6 +14,7 @@ export interface DailyTodo {
   date: string
   text: string
   completed: boolean
+  completedAt?: string
   priority: TodoPriority
   category?: TodoCategory
   time?: string
@@ -51,6 +52,7 @@ interface DailyCommandStore {
 
   getDayTodos: (date: string) => DailyTodo[]
   getDayCompletion: (date: string) => { done: number; total: number; pct: number }
+  _reset: () => void
 }
 
 export const useDailyCommandStore = create<DailyCommandStore>()(
@@ -59,6 +61,7 @@ export const useDailyCommandStore = create<DailyCommandStore>()(
       todos: [],
       notes: [],
       inbox: [],
+      _reset: () => set({ todos: [], notes: [], inbox: [] }),
 
       addTodo: (date, text, priority = 'normal') => {
         if (!text.trim()) return
@@ -71,7 +74,9 @@ export const useDailyCommandStore = create<DailyCommandStore>()(
       },
 
       toggleTodo: (id) => set(s => ({
-        todos: s.todos.map(t => t.id === id ? { ...t, completed: !t.completed } : t)
+        todos: s.todos.map(t => t.id === id
+          ? { ...t, completed: !t.completed, completedAt: t.completed ? undefined : new Date().toISOString() }
+          : t)
       })),
 
       deleteTodo: (id) => set(s => ({ todos: s.todos.filter(t => t.id !== id) })),

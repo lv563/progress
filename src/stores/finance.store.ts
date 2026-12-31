@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
+import { localDate } from '@/lib/utils/localDate'
+import type { DebtStrategy } from '@/lib/utils/debtPlan'
 
 export type TransactionType = 'income' | 'expense'
 export type SavingsTxType   = 'deposit' | 'withdrawal'
@@ -18,6 +20,10 @@ export interface Transaction {
   creditCardId?: string
   budgetPaymentKey?: string
   fixedChargeKey?: string
+  /** Debt or credit card this payment was applied to */
+  debtId?: string
+  /** Email it was approved from */
+  emailId?: string
 }
 
 export interface SavingsTransaction {
@@ -44,6 +50,8 @@ export interface SavingsGoal {
   icon: string
   color: string
   deadline?: string
+  /** What they decided to put in each month */
+  monthly?: number
 }
 
 export interface CreditCard {
@@ -52,6 +60,8 @@ export interface CreditCard {
   limit: number
   balance: number
   color: string
+  apr?: number          // annual interest rate, %
+  minPayment?: number
 }
 
 export interface Debt {
@@ -65,6 +75,12 @@ export interface Debt {
   dueDay?: number
   deadline?: string
   note?: string
+  apr?: number          // annual interest rate, %
+}
+
+export interface DebtPlanConfig {
+  strategy: DebtStrategy
+  monthlyBudget: number   // total per month for all debts
 }
 
 export interface FixedCharge {
@@ -93,6 +109,8 @@ const DEFAULT_CONFIG: FinancialConfig = {
   creditCardLimit: 0,
 }
 
+const DEFAULT_DEBT_PLAN: DebtPlanConfig = { strategy: 'snowball', monthlyBudget: 0 }
+
 const DEFAULT_BUDGETS: Budget[] = [
   { category: 'Alimentación',    limit: 0, icon: '🍽️', color: '#F59E0B' },
   { category: 'Transporte',      limit: 0, icon: '🚗',  color: '#06B6D4' },
@@ -113,6 +131,9 @@ interface FinanceStore {
   debts: Debt[]
   config: FinancialConfig
   fixedCharges: FixedCharge[]
+  debtPlan: DebtPlanConfig
+
+  updateDebtPlan: (updates: Partial<DebtPlanConfig>) => void
 
   addTransaction: (t: Omit<Transaction, 'id'>) => void
   removeTransaction: (id: string) => void
@@ -120,12 +141,12 @@ interface FinanceStore {
   addCreditCard: (c: Omit<CreditCard, 'id'>) => void
   updateCreditCard: (id: string, updates: Partial<CreditCard>) => void
   removeCreditCard: (id: string) => void
-  payCard: (id: string, amount: number) => void
+  payCard: (id: string, amount: number, date?: string) => void
 
   addDebt: (d: Omit<Debt, 'id'>) => void
   updateDebt: (id: string, updates: Partial<Debt>) => void
   removeDebt: (id: string) => void
-  payDebt: (id: string, amount: number, note?: string) => void
+  payDebt: (id: string, amount: number, note?: string, date?: string) => void
 
   updateConfig: (updates: Partial<FinancialConfig>) => void
 
@@ -142,6 +163,7 @@ interface FinanceStore {
   unmarkBudgetPaid: (category: string) => void
 
   addSavingsGoal: (g: Omit<SavingsGoal, 'id'>) => void
+  updateSavingsGoal: (id: string, updates: Partial<Omit<SavingsGoal, 'id' | 'current'>>) => void
   removeSavingsGoal: (id: string) => void
   addSavingsTransaction: (t: Omit<SavingsTransaction, 'id'>) => void
   removeSavingsTransaction: (id: string) => void
@@ -168,8 +190,8 @@ interface FinanceStore {
   _reset: () => void
 }
 
-const currentMonth = () => new Date().toISOString().slice(0, 7)
-const today        = () => new Date().toISOString().slice(0, 10)
+const currentMonth = () => localDate().slice(0, 7)
+const today        = () => localDate()
 const genId        = () => Math.random().toString(36).slice(2, 9)
 
 export const useFinanceStore = create<FinanceStore>()(
@@ -183,28 +205,44 @@ export const useFinanceStore = create<FinanceStore>()(
       debts: [],
       config: DEFAULT_CONFIG,
       fixedCharges: [],
+      debtPlan: DEFAULT_DEBT_PLAN,
+
+      updateDebtPlan: (updates) => set(s => ({ debtPlan: { ...s.debtPlan, ...updates } })),
 
       _reset: () => set({
         transactions: [], savingsTransactions: [], budgets: DEFAULT_BUDGETS,
         savingsGoals: [], creditCards: [], debts: [], config: DEFAULT_CONFIG, fixedCharges: [],
+        debtPlan: DEFAULT_DEBT_PLAN,
       }),
 
       addTransaction: (t) => set(s => ({ transactions: [{ ...t, id: genId() }, ...s.transactions] })),
-      removeTransaction: (id) => set(s => ({ transactions: s.transactions.filter(t => t.id !== id) })),
+      // Deleting a debt payment gives the amount back to the debt it was applied to
+      removeTransaction: (id) => set(s => {
+        const tx = s.transactions.find(t => t.id === id)
+        const transactions = s.transactions.filter(t => t.id !== id)
+        if (!tx?.debtId) return { transactions }
+        return {
+          transactions,
+          debts: s.debts.map(d => d.id === tx.debtId ? { ...d, remaining: d.remaining + tx.amount } : d),
+          creditCards: s.creditCards.map(c => c.id === tx.debtId ? { ...c, balance: c.balance + tx.amount } : c),
+        }
+      }),
 
       addCreditCard: (c) => set(s => ({ creditCards: [...s.creditCards, { ...c, id: genId() }] })),
       updateCreditCard: (id, updates) => set(s => ({
         creditCards: s.creditCards.map(c => c.id === id ? { ...c, ...updates } : c),
       })),
       removeCreditCard: (id) => set(s => ({ creditCards: s.creditCards.filter(c => c.id !== id) })),
-      payCard: (id, amount) => {
+      payCard: (id, requested, date) => {
         const card = get().creditCards.find(c => c.id === id)
         if (!card) return
+        const amount = Math.min(requested, card.balance)
+        if (!(amount > 0)) return
         set(s => ({
           creditCards: s.creditCards.map(c => c.id === id ? { ...c, balance: Math.max(0, c.balance - amount) } : c),
           transactions: [{
             id: genId(), type: 'expense', category: 'Deuda', amount,
-            description: `Pago tarjeta — ${card.name}`, date: today(), icon: '💳',
+            description: `Pago tarjeta — ${card.name}`, date: date || today(), icon: '💳', debtId: id,
           }, ...s.transactions],
         }))
       },
@@ -214,15 +252,18 @@ export const useFinanceStore = create<FinanceStore>()(
         debts: s.debts.map(d => d.id === id ? { ...d, ...updates } : d),
       })),
       removeDebt: (id) => set(s => ({ debts: s.debts.filter(d => d.id !== id) })),
-      payDebt: (id, amount, note?) => {
+      payDebt: (id, requested, note, date) => {
         const debt = get().debts.find(d => d.id === id)
         if (!debt) return
+        // Never record more than what is owed
+        const amount = Math.min(requested, debt.remaining)
+        if (!(amount > 0)) return
         set(s => ({
           debts: s.debts.map(d => d.id === id ? { ...d, remaining: Math.max(0, d.remaining - amount) } : d),
           transactions: [{
             id: genId(), type: 'expense', category: 'Deuda', amount,
             description: note ? `${debt.name} — ${note}` : `Abono — ${debt.name}`,
-            date: today(), icon: '💳',
+            date: date || today(), icon: '💳', debtId: id,
           }, ...s.transactions],
         }))
       },
@@ -230,10 +271,8 @@ export const useFinanceStore = create<FinanceStore>()(
       updateConfig: (updates) => set(s => ({ config: { ...s.config, ...updates } })),
 
       addFixedCharge: (c) => set(s => ({ fixedCharges: [...s.fixedCharges, { ...c, id: genId() }] })),
-      removeFixedCharge: (id) => set(s => ({
-        fixedCharges: s.fixedCharges.filter(c => c.id !== id),
-        transactions: s.transactions.filter(t => !t.fixedChargeKey?.endsWith(`:${id}`)),
-      })),
+      // Payments already recorded are real expenses: they stay in the history
+      removeFixedCharge: (id) => set(s => ({ fixedCharges: s.fixedCharges.filter(c => c.id !== id) })),
       updateFixedCharge: (id, updates) => set(s => ({
         fixedCharges: s.fixedCharges.map(c => c.id === id ? { ...c, ...updates } : c),
       })),
@@ -299,6 +338,9 @@ export const useFinanceStore = create<FinanceStore>()(
       },
 
       addSavingsGoal: (g) => set(s => ({ savingsGoals: [...s.savingsGoals, { ...g, id: genId() }] })),
+      updateSavingsGoal: (id, updates) => set(s => ({
+        savingsGoals: s.savingsGoals.map(g => g.id === id ? { ...g, ...updates } : g),
+      })),
       removeSavingsGoal: (id) => set(s => ({
         savingsGoals: s.savingsGoals.filter(g => g.id !== id),
         savingsTransactions: s.savingsTransactions.filter(t => t.goalId !== id),
@@ -369,7 +411,7 @@ export const useFinanceStore = create<FinanceStore>()(
       },
       getMonthlySavings: (month) => {
         const m = month ?? currentMonth()
-        return get().savingsTransactions.filter(t => t.type === 'deposit' && t.date.startsWith(m)).reduce((a, t) => a + t.amount, 0)
+        return get().savingsTransactions.filter(t => t.date.startsWith(m)).reduce((a, t) => a + (t.type === 'deposit' ? t.amount : -t.amount), 0)
       },
       getTotalDebt: () =>
         get().debts.reduce((a, d) => a + d.remaining, 0) +
@@ -412,7 +454,7 @@ export const useFinanceStore = create<FinanceStore>()(
         const savingsRate = Math.max(0, (income - expenses) / income)
         const savingsScore = Math.min(40, savingsRate * 200)
         const budgets = get().budgets
-        const over = budgets.filter(b => get().getSpentOnCategory(b.category) > b.limit).length
+        const over = budgets.filter(b => b.limit > 0 && get().getSpentOnCategory(b.category) > b.limit).length
         const budgetScore = budgets.length > 0 ? ((budgets.length - over) / budgets.length) * 30 : 15
         const totalDebt = get().getTotalDebt()
         const debtRatio = Math.min(1, totalDebt / (income * 6))

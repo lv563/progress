@@ -17,11 +17,12 @@ export async function POST(req: NextRequest) {
 
   const db = supabaseAdmin()!
 
+  const updatedAt = new Date().toISOString()
   const rows = entries.map(e => ({
     user_id: userId,
     store_key: e.key,
     data: e.value,
-    updated_at: new Date().toISOString(),
+    updated_at: updatedAt,
   }))
 
   const { error } = await db
@@ -33,5 +34,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
   }
 
-  return NextResponse.json({ ok: true, count: rows.length })
+  return NextResponse.json({ ok: true, count: rows.length, updatedAt })
 }

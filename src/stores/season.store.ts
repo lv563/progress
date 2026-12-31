@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
+import { localDate, parseDay } from '@/lib/utils/localDate'
 
 export type SeasonMode = 'guerra' | 'monje'
 
@@ -38,18 +39,18 @@ export interface Season {
 export const MODE_DEFAULTS: Record<SeasonMode, { label: string; color: string; bg: string; accent: string; goals: SeasonGoals; desc: string; pillars: string[] }> = {
   guerra: {
     label: 'Modo Guerra',
-    color: '#EF4444',
-    bg: 'rgba(239,68,68,0.06)',
-    accent: 'rgba(239,68,68,0.15)',
+    color: 'var(--danger)',
+    bg: 'color-mix(in srgb, var(--danger) 6%, var(--card))',
+    accent: 'color-mix(in srgb, var(--danger) 15%, transparent)',
     desc: 'Sprint de máxima disciplina. Sin excusas, sin días libres de la mentalidad. Inspirado en Goggins, Hormozi y Jocko.',
     pillars: ['6+ pomodoros/día', '6 entrenos/semana', '5 comidas/día', '5 tareas completadas', 'Práctica espiritual diaria'],
     goals: { pomodorosPerDay: 6, workoutsPerWeek: 6, mealsPerDay: 5, tasksPerDay: 5, spiritualDaily: true },
   },
   monje: {
     label: 'Modo Monje',
-    color: '#8B5CF6',
-    bg: 'rgba(139,92,246,0.06)',
-    accent: 'rgba(139,92,246,0.15)',
+    color: 'var(--info)',
+    bg: 'color-mix(in srgb, var(--info) 6%, var(--card))',
+    accent: 'color-mix(in srgb, var(--info) 15%, transparent)',
     desc: 'Profundidad sobre velocidad. Trabajo profundo, silencio y contemplación. Inspirado en Cal Newport y la tradición monástica.',
     pillars: ['8 sesiones deep work/día', '4 entrenos/semana', '3 comidas enfocadas', '3 tareas de alto impacto', 'Práctica espiritual diaria'],
     goals: { pomodorosPerDay: 8, workoutsPerWeek: 4, mealsPerDay: 3, tasksPerDay: 3, spiritualDaily: true },
@@ -134,8 +135,8 @@ export const useSeasonStore = create<SeasonStore>()(
         const { activeSeason } = get()
         if (!activeSeason) return null
         const now = Date.now()
-        const start = new Date(activeSeason.startDate).getTime()
-        const end = new Date(activeSeason.endDate).getTime()
+        const start = parseDay(activeSeason.startDate).getTime()
+        const end = parseDay(activeSeason.endDate).getTime()
         const daysTotal = Math.ceil((end - start) / 86400000)
         const daysPassed = Math.min(daysTotal, Math.ceil((now - start) / 86400000))
         return { daysPassed, daysTotal, pct: Math.round((daysPassed / daysTotal) * 100) }
@@ -149,10 +150,10 @@ export const useSeasonStore = create<SeasonStore>()(
         let streak = 0
         for (let i = 0; i < 365; i++) {
           const d = new Date(); d.setDate(d.getDate() - i)
-          const key = d.toISOString().slice(0, 10)
+          const key = localDate(d)
           const log = activeSeason.dayLogs.find(dl => dl.date === key)
           if (log && log.score >= 60) streak++
-          else break
+          else if (i > 0) break
         }
         return streak
       },

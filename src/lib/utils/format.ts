@@ -33,9 +33,18 @@ export function relativeDate(date: Date | string): string {
   return formatDistanceToNow(d, { addSuffix: true })
 }
 
+const thresholds = [0, 500, 1500, 3500, 7000, 13000, 23000, 40000, 65000, 100000]
+
+/** Level reached with that XP: 10,000 more for each level past the table. */
+export function levelForXP(xp: number): number {
+  const last = thresholds[thresholds.length - 1]
+  if (xp >= last) return thresholds.length + Math.floor((xp - last) / 10000)
+  return Math.max(1, thresholds.filter(t => xp >= t).length)
+}
+
 export function levelProgress(xp: number, currentLevel: number): number {
-  const thresholds = [0, 500, 1500, 3500, 7000, 13000, 23000, 40000, 65000, 100000]
-  const current = thresholds[currentLevel - 1] ?? 0
+  const beyond = currentLevel - thresholds.length
+  const current = thresholds[currentLevel - 1] ?? thresholds[thresholds.length - 1] + beyond * 10000
   const next = thresholds[currentLevel] ?? current + 10000
   return Math.min(((xp - current) / (next - current)) * 100, 100)
 }

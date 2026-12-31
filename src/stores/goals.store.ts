@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
-import { format, isToday, parseISO, differenceInCalendarDays } from 'date-fns'
+import { format } from 'date-fns'
 import type { Goal, GoalType, GoalAchievement } from '@/types'
 
 const genId = () => Math.random().toString(36).slice(2, 9)
@@ -36,58 +36,6 @@ export const GOAL_XP: Record<GoalType, number> = {
 
 // ─── Demo data ────────────────────────────────────────────────────────────────
 
-const DEMO_GOALS: Goal[] = [
-  {
-    id: 'g1', title: 'Ahorrar $50,000 este año', description: 'Meta de ahorro anual para inversión',
-    category: 'finance', priority: 'high', status: 'in-progress', progress: 30,
-    type: 'annual', targetDate: '2026-12-31',
-    createdAt: now(), updatedAt: now(),
-  },
-  {
-    id: 'g2', title: 'Leer 24 libros', description: '2 libros por mes durante el año',
-    category: 'education', priority: 'medium', status: 'in-progress', progress: 33,
-    type: 'annual', targetDate: '2026-12-31',
-    createdAt: now(), updatedAt: now(),
-  },
-  {
-    id: 'g3', title: 'Aumentar 10kg de músculo', description: 'Con consistencia en gym y nutrición',
-    category: 'health', priority: 'high', status: 'in-progress', progress: 20,
-    type: 'annual', targetDate: '2026-12-31',
-    createdAt: now(), updatedAt: now(),
-  },
-  {
-    id: 'g4', title: 'Ahorrar $4,000 este mes', category: 'finance',
-    priority: 'high', status: 'in-progress', progress: 45,
-    type: 'monthly', parentId: 'g1', targetDate: format(new Date(), 'yyyy-MM-') + '30',
-    createdAt: now(), updatedAt: now(),
-  },
-  {
-    id: 'g5', title: 'Terminar "Atomic Habits"', category: 'education',
-    priority: 'medium', status: 'in-progress', progress: 60,
-    type: 'weekly', parentId: 'g2',
-    targetDate: format(new Date(Date.now() + 5 * 86400000), 'yyyy-MM-dd'),
-    createdAt: now(), updatedAt: now(),
-  },
-  {
-    id: 'g6', title: 'Leer 20 minutos', category: 'education',
-    priority: 'medium', status: 'not-started', progress: 0,
-    type: 'daily', parentId: 'g5', targetDate: today(), time: '07:00', repeat: true,
-    createdAt: now(), updatedAt: now(),
-  },
-  {
-    id: 'g7', title: 'Entrenamiento 45 min', category: 'health',
-    priority: 'high', status: 'not-started', progress: 0,
-    type: 'daily', parentId: 'g3', targetDate: today(), time: '06:00', repeat: true,
-    createdAt: now(), updatedAt: now(),
-  },
-  {
-    id: 'g8', title: 'Beber 2L de agua', category: 'health',
-    priority: 'low', status: 'not-started', progress: 0,
-    type: 'daily', targetDate: today(), repeat: true,
-    createdAt: now(), updatedAt: now(),
-  },
-]
-
 // ─── Store ────────────────────────────────────────────────────────────────────
 
 interface GoalsStore {
@@ -117,7 +65,7 @@ interface GoalsStore {
 export const useGoalsStore = create<GoalsStore>()(
   persist(
     (set, get) => ({
-      goals: DEMO_GOALS,
+      goals: [],
       achievements: ACHIEVEMENTS_DEF.map(a => ({ ...a })),
       streak: 0,
       streakLastDate: null,
@@ -256,7 +204,7 @@ export const useGoalsStore = create<GoalsStore>()(
         return unlocked
       },
 
-      _reset: () => set({ goals: DEMO_GOALS, achievements: ACHIEVEMENTS_DEF.map(a => ({ ...a })), streak: 0, streakLastDate: null }),
+      _reset: () => set({ goals: [], achievements: ACHIEVEMENTS_DEF.map(a => ({ ...a })), streak: 0, streakLastDate: null }),
     }),
     { name: 'kingdom-goals', storage: userStorage }
   )

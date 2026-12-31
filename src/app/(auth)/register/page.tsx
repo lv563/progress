@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { useAppStore } from '@/stores/app.store'
 import { emailToId, setCurrentUserId } from '@/lib/utils/userStorage'
+import { openProfile } from '@/lib/utils/profile'
 import { resetAllStores, rehydrateAllStores } from '@/lib/utils/rehydrateStores'
 
 const PERKS = [
@@ -41,7 +42,7 @@ export default function RegisterPage() {
     setCurrentUserId(null)
     resetAllStores()
     setCurrentUserId(uid)
-    setUser({ id: uid, name: form.name, email: form.email, xp: 0, level: 1, streak: 0, bestStreak: 0, badges: [], createdAt: new Date().toISOString() })
+    setUser({ ...openProfile(uid, form.email, form.name), name: form.name })
     rehydrateAllStores()
 
     router.push('/dashboard')
@@ -56,15 +57,15 @@ export default function RegisterPage() {
         className="hidden lg:flex flex-col gap-5 flex-1"
       >
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl gradient-hero flex items-center justify-center shadow-[0_0_32px_rgba(124,58,237,0.5)]">
+          <div className="w-12 h-12 rounded-2xl gradient-hero flex items-center justify-center ">
             <Crown size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-h2 text-gray-900">Kingdom OS</h1>
-            <p className="text-xs text-gray-500">Sistema operativo de vida</p>
+            <h1 className="text-h2 text-ink">Kingdom OS</h1>
+            <p className="text-xs text-muted">Sistema operativo de vida</p>
           </div>
         </div>
-        <p className="text-gray-700 text-body-lg leading-relaxed">
+        <p className="text-ink-2 text-body-lg leading-relaxed">
           Todo lo que necesitas para vivir con propósito, disciplina y orden — en un solo lugar.
         </p>
         <div className="space-y-3">
@@ -76,8 +77,8 @@ export default function RegisterPage() {
               transition={{ delay: 0.1 + i * 0.07 }}
               className="flex items-center gap-3"
             >
-              <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-              <span className="text-sm text-gray-700">{perk}</span>
+              <CheckCircle2 size={16} className="text-brand shrink-0" />
+              <span className="text-sm text-ink-2">{perk}</span>
             </motion.div>
           ))}
         </div>
@@ -86,21 +87,21 @@ export default function RegisterPage() {
       {/* Right — form */}
       <div className="flex flex-col gap-5 w-full max-w-sm">
         <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-2 lg:hidden">
-          <div className="w-14 h-14 rounded-2xl gradient-hero flex items-center justify-center shadow-[0_0_32px_rgba(124,58,237,0.5)]">
+          <div className="w-14 h-14 rounded-2xl gradient-hero flex items-center justify-center ">
             <Crown size={28} className="text-white" />
           </div>
-          <h1 className="text-h2 text-gray-900">Empieza tu Kingdom</h1>
+          <h1 className="text-h2 text-ink">Empieza tu Kingdom</h1>
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <div className="bg-white border border-gray-200 rounded-2xl shadow-lg p-6">
-            <h2 className="text-h3 text-gray-900 mb-5">Crear cuenta gratuita</h2>
+          <div className="bg-card border border-line rounded-2xl shadow-lg p-6">
+            <h2 className="text-h3 text-ink mb-5">Crear cuenta gratuita</h2>
 
             {error && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                className="mb-4 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm"
+                className="mb-4 px-3 py-2 rounded-lg bg-danger/10 border border-danger/30 text-danger text-sm"
               >
                 {error}
               </motion.div>
@@ -109,7 +110,7 @@ export default function RegisterPage() {
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <Input
                 label="Nombre completo"
-                placeholder="Luis Vargas"
+                placeholder="Tu nombre"
                 value={form.name}
                 onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                 icon={<User size={14} />}
@@ -134,18 +135,14 @@ export default function RegisterPage() {
                   icon={<Lock size={14} />}
                   required
                 />
-                <button
+                <button aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   type="button"
                   onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3 bottom-2.5 text-gray-400 hover:text-gray-600 transition-colors"
+                  className="absolute right-3 bottom-2.5 text-muted hover:text-muted transition-colors"
                 >
                   {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
-              <p className="text-xs text-gray-500">
-                Al registrarte aceptas los{' '}
-                <span className="text-indigo-600 cursor-pointer hover:text-indigo-700 transition-colors">Términos de servicio</span>.
-              </p>
               <Button type="submit" variant="glow" className="w-full mt-1" loading={loading}>
                 Crear mi Kingdom <ArrowRight size={14} />
               </Button>
@@ -157,10 +154,10 @@ export default function RegisterPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
-          className="text-sm text-gray-500 text-center"
+          className="text-sm text-muted text-center"
         >
           ¿Ya tienes cuenta?{' '}
-          <Link href="/login" className="text-indigo-600 hover:text-indigo-700 font-medium transition-colors">
+          <Link href="/login" className="text-brand hover:text-brand font-medium transition-colors">
             Inicia sesión
           </Link>
         </motion.p>
