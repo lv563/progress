@@ -1,4 +1,4 @@
-export type DebtStrategy = 'snowball' | 'avalanche'
+export type DebtStrategy = 'snowball' | 'avalanche' | 'custom'
 
 export interface PlanDebt {
   id: string
@@ -7,6 +7,13 @@ export interface PlanDebt {
   balance: number
   apr: number          // annual %, 0 when unknown
   minPayment: number
+  /** Fixed-payment loan: each payment covers interest and charges first */
+  loan?: boolean
+  fee?: number         // insurance and charges inside the payment
+  dueDay?: number
+  start?: string       // first month it gets paid, yyyy-MM
+  payBy?: string       // month it gets paid in full
+  skip?: boolean       // left out of the plan
 }
 
 export interface PlanMonth {
@@ -27,7 +34,11 @@ export interface PlanResult {
 const MAX_MONTHS = 600
 const CENT = 0.005
 
-export function sortDebts(debts: PlanDebt[], strategy: DebtStrategy): PlanDebt[] {
+export function sortDebts(debts: PlanDebt[], strategy: DebtStrategy, order: string[] = []): PlanDebt[] {
+  if (strategy === 'custom') {
+    const place = (d: PlanDebt) => { const i = order.indexOf(d.id); return i < 0 ? order.length : i }
+    return [...debts].sort((a, b) => place(a) - place(b))
+  }
   return [...debts].sort((a, b) =>
     strategy === 'snowball'
       ? a.balance - b.balance || b.apr - a.apr
@@ -46,8 +57,9 @@ export function simulatePlan(
   budget: number,
   strategy: DebtStrategy,
   paidThisMonth: Record<string, number> = {},
+  order: string[] = [],
 ): PlanResult {
-  const ordered = sortDebts(debts.filter(d => d.balance > CENT), strategy)
+  const ordered = sortDebts(debts.filter(d => d.balance > CENT && !d.skip), strategy, order)
   const result: PlanResult = {
     status: 'ok', order: ordered.map(d => d.id), months: [], payoffMonth: {}, totalInterest: 0,
   }

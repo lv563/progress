@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { userStorage } from '@/lib/utils/userStorage'
 import { localDate } from '@/lib/utils/localDate'
 import type { DebtStrategy } from '@/lib/utils/debtPlan'
+import { amountIn, loanCharges, withChange, type CashPlanConfig, type PlanChange, type PlanFile, type PlanItem } from '@/lib/utils/cashPlan'
 
 export type TransactionType = 'income' | 'expense'
 export type SavingsTxType   = 'deposit' | 'withdrawal'
@@ -22,6 +23,10 @@ export interface Transaction {
   fixedChargeKey?: string
   /** Debt or credit card this payment was applied to */
   debtId?: string
+  /** Part of a loan payment that lowered the debt; the rest was interest and charges */
+  principal?: number
+  /** `${month}:${id}` of the plan income or expense it settles */
+  planKey?: string
   /** Email it was approved from */
   emailId?: string
 }
@@ -76,11 +81,18 @@ export interface Debt {
   deadline?: string
   note?: string
   apr?: number          // annual interest rate, %
+  /** Fixed-payment loan: each payment covers interest and charges first */
+  loan?: boolean
+  fee?: number          // insurance and charges inside the payment
+  start?: string        // first month it gets paid, yyyy-MM
+  payBy?: string        // month it gets paid in full, yyyy-MM
+  skip?: boolean        // left out of the plan
 }
 
 export interface DebtPlanConfig {
   strategy: DebtStrategy
   monthlyBudget: number   // total per month for all debts
+  order?: string[]        // debt ids, for the custom strategy
 }
 
 export interface FixedCharge {
@@ -91,6 +103,7 @@ export interface FixedCharge {
   icon: string
   billingDay?: number
   paymentMethod?: 'cash' | 'credit'
+  changes?: PlanChange[]
 }
 
 export interface FinancialConfig {
@@ -110,6 +123,8 @@ const DEFAULT_CONFIG: FinancialConfig = {
 }
 
 const DEFAULT_DEBT_PLAN: DebtPlanConfig = { strategy: 'snowball', monthlyBudget: 0 }
+
+const DEFAULT_CASH_PLAN: CashPlanConfig = { on: false, start: '', savingsPct: 20, usdRate: 1 }
 
 const DEFAULT_BUDGETS: Budget[] = [
   { category: 'Alimentación',    limit: 0, icon: '🍽️', color: '#F59E0B' },
@@ -132,6 +147,17 @@ interface FinanceStore {
   config: FinancialConfig
   fixedCharges: FixedCharge[]
   debtPlan: DebtPlanConfig
+  planItems: PlanItem[]
+  cashPlan: CashPlanConfig
+
+  updateCashPlan: (updates: Partial<CashPlanConfig>) => void
+  addPlanItem: (i: Omit<PlanItem, 'id'>) => void
+  updatePlanItem: (id: string, updates: Partial<PlanItem>) => void
+  removePlanItem: (id: string) => void
+  /** Record it as received or paid this month, or undo it */
+  togglePlanItem: (id: string) => void
+  changePlanAmount: (type: 'item' | 'fixed', id: string, change: PlanChange) => void
+  importPlan: (plan: PlanFile) => void
 
   updateDebtPlan: (updates: Partial<DebtPlanConfig>) => void
 
@@ -206,13 +232,65 @@ export const useFinanceStore = create<FinanceStore>()(
       config: DEFAULT_CONFIG,
       fixedCharges: [],
       debtPlan: DEFAULT_DEBT_PLAN,
+      planItems: [],
+      cashPlan: DEFAULT_CASH_PLAN,
+
+      updateCashPlan: (updates) => set(s => ({ cashPlan: { ...s.cashPlan, ...updates } })),
+      addPlanItem: (i) => set(s => ({ planItems: [...s.planItems, { ...i, id: genId() }] })),
+      updatePlanItem: (id, updates) => set(s => ({ planItems: s.planItems.map(i => i.id === id ? { ...i, ...updates } : i) })),
+      removePlanItem: (id) => set(s => ({ planItems: s.planItems.filter(i => i.id !== id) })),
+      togglePlanItem: (id) => set(s => {
+        const item = s.planItems.find(i => i.id === id)
+        if (!item) return {}
+        const planKey = `${currentMonth()}:${id}`
+        if (s.transactions.some(t => t.planKey === planKey)) return { transactions: s.transactions.filter(t => t.planKey !== planKey) }
+        const amount = Math.round(amountIn(item, currentMonth()) * (item.usd ? s.cashPlan.usdRate : 1) * 100) / 100
+        return {
+          transactions: [{
+            id: genId(), type: item.kind === 'in' ? 'income' as const : 'expense' as const, category: item.kind === 'in' ? item.category ?? 'Otros' : 'Fijo',
+            amount, description: item.name, date: today(), icon: item.kind === 'in' ? '💵' : '📌', planKey,
+          }, ...s.transactions],
+        }
+      }),
+      changePlanAmount: (type, id, change) => set(s => type === 'item'
+        ? { planItems: s.planItems.map(i => i.id === id ? { ...i, changes: withChange(i.changes, change) } : i) }
+        : { fixedCharges: s.fixedCharges.map(c => c.id === id ? { ...c, changes: withChange(c.changes, change) } : c) }),
+      // Same name means the same debt or bill: it is updated, never duplicated
+      importPlan: (plan) => set(s => {
+        const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+        const debts = [...s.debts], fixedCharges = [...s.fixedCharges], planItems = [...s.planItems], order: string[] = []
+        for (const d of plan.debts) {
+          const i = debts.findIndex(x => same(x.name, d.name))
+          const data = {
+            totalOriginal: d.original, remaining: d.balance, minPayment: d.payment ?? 0, apr: d.apr, loan: d.loan, fee: d.fee,
+            dueDay: d.dueDay, start: d.start, payBy: d.payBy, skip: d.skip,
+          }
+          if (i >= 0) debts[i] = { ...debts[i], ...data }
+          else debts.push({ id: genId(), name: d.name, icon: '💳', color: 'var(--brand)', ...data })
+          order.push((i >= 0 ? debts[i] : debts.at(-1)!).id)
+        }
+        for (const f of plan.fixed) {
+          const i = fixedCharges.findIndex(x => same(x.name, f.name))
+          if (i >= 0) fixedCharges[i] = { ...fixedCharges[i], amount: f.amount, billingDay: f.day, changes: undefined }
+          else fixedCharges.push({ id: genId(), name: f.name, amount: f.amount, icon: '📌', billingDay: f.day, paymentMethod: 'cash' })
+        }
+        for (const x of plan.items) {
+          const i = planItems.findIndex(y => y.kind === x.kind && same(y.name, x.name))
+          if (i >= 0) planItems[i] = { ...x, id: planItems[i].id }
+          else planItems.push({ ...x, id: genId() })
+        }
+        return {
+          debts, fixedCharges, planItems, debtPlan: { ...s.debtPlan, strategy: 'custom', order },
+          cashPlan: { ...s.cashPlan, on: true, start: plan.start, savingsPct: plan.savingsPct, usdRate: plan.usdRate },
+        }
+      }),
 
       updateDebtPlan: (updates) => set(s => ({ debtPlan: { ...s.debtPlan, ...updates } })),
 
       _reset: () => set({
         transactions: [], savingsTransactions: [], budgets: DEFAULT_BUDGETS,
         savingsGoals: [], creditCards: [], debts: [], config: DEFAULT_CONFIG, fixedCharges: [],
-        debtPlan: DEFAULT_DEBT_PLAN,
+        debtPlan: DEFAULT_DEBT_PLAN, planItems: [], cashPlan: DEFAULT_CASH_PLAN,
       }),
 
       addTransaction: (t) => set(s => ({ transactions: [{ ...t, id: genId() }, ...s.transactions] })),
@@ -221,10 +299,11 @@ export const useFinanceStore = create<FinanceStore>()(
         const tx = s.transactions.find(t => t.id === id)
         const transactions = s.transactions.filter(t => t.id !== id)
         if (!tx?.debtId) return { transactions }
+        const amount = tx.principal ?? tx.amount
         return {
           transactions,
-          debts: s.debts.map(d => d.id === tx.debtId ? { ...d, remaining: d.remaining + tx.amount } : d),
-          creditCards: s.creditCards.map(c => c.id === tx.debtId ? { ...c, balance: c.balance + tx.amount } : c),
+          debts: s.debts.map(d => d.id === tx.debtId ? { ...d, remaining: d.remaining + amount } : d),
+          creditCards: s.creditCards.map(c => c.id === tx.debtId ? { ...c, balance: c.balance + amount } : c),
         }
       }),
 
@@ -255,15 +334,20 @@ export const useFinanceStore = create<FinanceStore>()(
       payDebt: (id, requested, note, date) => {
         const debt = get().debts.find(d => d.id === id)
         if (!debt) return
+        const month = (date || today()).slice(0, 7)
+        const before = get().transactions.filter(t => t.debtId === id && t.date.startsWith(month))
+          .reduce((a, t) => ({ amount: a.amount + t.amount, principal: a.principal + (t.principal ?? t.amount) }), { amount: 0, principal: 0 })
+        const charges = debt.loan ? loanCharges({ balance: debt.remaining, apr: debt.apr ?? 0, fee: debt.fee }, before) : 0
         // Never record more than what is owed
-        const amount = Math.min(requested, debt.remaining)
+        const amount = Math.min(requested, debt.remaining + charges)
         if (!(amount > 0)) return
+        const principal = Math.max(0, amount - charges)
         set(s => ({
-          debts: s.debts.map(d => d.id === id ? { ...d, remaining: Math.max(0, d.remaining - amount) } : d),
+          debts: s.debts.map(d => d.id === id ? { ...d, remaining: Math.max(0, d.remaining - principal) } : d),
           transactions: [{
             id: genId(), type: 'expense', category: 'Deuda', amount,
             description: note ? `${debt.name} — ${note}` : `Abono — ${debt.name}`,
-            date: date || today(), icon: '💳', debtId: id,
+            date: date || today(), icon: '💳', debtId: id, ...(debt.loan && { principal }),
           }, ...s.transactions],
         }))
       },
@@ -289,14 +373,14 @@ export const useFinanceStore = create<FinanceStore>()(
         set(s => ({
           transactions: [{
             id: genId(), type: 'expense', category: 'Fijo',
-            amount: charge.amount, description: `${charge.icon} ${charge.name}`,
+            amount: amountIn(charge, currentMonth()), description: `${charge.icon} ${charge.name}`,
             date: today(), icon: charge.icon,
             paymentMethod: isCash ? 'cash' : 'credit',
             ...(isCash ? {} : { creditCardId: charge.creditCardId }),
             fixedChargeKey: key,
           }, ...s.transactions],
           creditCards: isCash ? s.creditCards : s.creditCards.map(c =>
-            c.id === charge.creditCardId ? { ...c, balance: c.balance + charge.amount } : c
+            c.id === charge.creditCardId ? { ...c, balance: c.balance + amountIn(charge, currentMonth()) } : c
           ),
         }))
       },

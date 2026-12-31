@@ -35,6 +35,8 @@ export interface ProgressInput {
   pomodoros: PomodoroSession[]
   transactions: Transaction[]
   debtBudget: number
+  debtPlanned?: boolean
+  debtGoals?: Record<string, number>   // yyyy-MM → what the month-by-month plan asked to pay
   debtRemaining: number
   /** Mini challenges completed, by the area they belong to */
   challengeDays: { date: string; area: AreaId }[]
@@ -127,9 +129,11 @@ export function areaScores(x: ProgressInput, from: string, until: string, today:
   ].filter(within))
   const studies = x.studySessions.length > 0 || focus.length > 0 || practice.length > 0
 
-  const paid = debtPayments(x.transactions).filter(t => within(t.date)).reduce((a, t) => a + t.amount, 0)
-  const months = new Set(days.map(d => d.slice(0, 7))).size
-  const planActive = x.debtBudget > 0 && (x.debtRemaining > 0 || paid > 0)
+  // With the month-by-month plan each month has its own goal; months without one are not measured
+  const months = [...new Set(days.map(d => d.slice(0, 7)))].filter(m => !x.debtGoals || x.debtGoals[m] > 0)
+  const paid = debtPayments(x.transactions).filter(t => within(t.date) && months.includes(t.date.slice(0, 7))).reduce((a, t) => a + t.amount, 0)
+  const planned = x.debtGoals ? months.reduce((a, m) => a + x.debtGoals![m], 0) : x.debtBudget * months.length
+  const planActive = planned > 0 && (x.debtRemaining > 0 || paid > 0)
 
   const projects = new Map(x.projects.map(p => [p.id, p]))
 
@@ -140,7 +144,7 @@ export function areaScores(x: ProgressInput, from: string, until: string, today:
     physical: score(gymDays.size, scheduled),
     spiritual: score(devotion.size + prayer.size, days.length * 2),
     professional: studies ? score(studyDays.size, Math.max(1, Math.round(days.length * 5 / 7))) : null,
-    finance: planActive ? score(paid, x.debtBudget * months) : null,
+    finance: planActive ? score(paid, planned) : null,
     business: taskScore(x.tasks.filter(t => t.projectId && isBusiness(projects.get(t.projectId))), from, to),
   }
 }

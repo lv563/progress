@@ -8,6 +8,8 @@ import { Modal } from '@/components/ui/Modal'
 import { Bar, Field } from '@/components/ui/Field'
 import { box, DeleteButton, field } from '@/components/spiritual/ui'
 import { useFinanceStore, type Budget } from '@/stores/finance.store'
+import { amountIn, type CashMonth } from '@/lib/utils/cashPlan'
+import { useCashPlan } from '@/lib/hooks/useCashPlan'
 import { daysLeft, debtShare, goalPlan, goalShare, money, previousMonth } from '@/lib/utils/budget'
 import { localDate } from '@/lib/utils/localDate'
 
@@ -15,12 +17,34 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 // Paid from their own rows of the plan, not from a category limit
 const OWN_ROWS = ['Fijo', 'Deuda']
 
+const planRow = 'flex items-center justify-between gap-3 border-t border-line py-2.5 text-[15px]'
+
+/** With the month-by-month plan on, the numbers come from there and nothing is typed twice. */
+function MonthFromPlan({ month, debts, onSavings }: { month: CashMonth; debts: number; onSavings: () => void }) {
+  const sum = (type: string) => month.out.reduce((a, l) => a + (l.type === type ? l.amount : 0), 0)
+  const rows: [string, number][] = [['Gastos fijos', sum('fixed')], ['Gastos con fecha', sum('item')], ['Límites por categoría', sum('limits')]]
+  return (
+    <section className={box}>
+      <h2 className="font-bold text-ink">Plan del mes</h2>
+      <p className="text-sm text-muted mt-0.5">Sale de tu plan para salir de deudas.</p>
+      <dl className="mt-3">
+        <div className="flex items-center justify-between gap-3 pb-2.5 text-[15px]"><dt className="text-ink-2">Ingresos que esperas</dt><dd className="font-semibold text-ink tabular-nums">{money(month.incomeTotal)}</dd></div>
+        <div className={planRow}><dt className="text-ink-2">Pago de deudas</dt><dd className="font-semibold text-ink tabular-nums">{money(debts)}</dd></div>
+        {rows.filter(r => r[1] > 0).map(([label, value]) => <div key={label} className={planRow}><dt className="text-ink-2">{label}</dt><dd className="font-semibold text-ink tabular-nums">{money(value)}</dd></div>)}
+        <div className={planRow}><dt><button onClick={onSavings} className="text-brand font-medium">Ahorro</button></dt><dd className="font-semibold text-ink tabular-nums">{money(month.saved)}</dd></div>
+      </dl>
+      {month.free < 0 && <p role="status" className="mt-2 p-3 rounded-xl text-[15px] font-semibold bg-danger/10 text-danger">Te faltan {money(-month.free)} para cubrir el mes.</p>}
+      <Link href="/dashboard/debt-plan" className="mt-3 flex items-center justify-center h-10 rounded-xl border border-line bg-fill hover:bg-fill-2 text-sm font-bold text-ink-2">Ver o cambiar el plan</Link>
+    </section>
+  )
+}
+
 function MonthPlan({ onSavings }: { onSavings: () => void }) {
   const s = useFinanceStore()
   const today = localDate()
   const income = s.config.monthlyIncome
   const lastIncome = s.getMonthlyIncome(previousMonth(today))
-  const fixed = s.fixedCharges.reduce((a, c) => a + c.amount, 0)
+  const fixed = s.fixedCharges.reduce((a, c) => a + amountIn(c, today.slice(0, 7)), 0)
   const debts = debtShare([
     ...s.debts.map(d => ({ balance: d.remaining, min: d.minPayment })),
     ...s.creditCards.map(c => ({ balance: c.balance, min: c.minPayment ?? 0 })),
@@ -28,7 +52,6 @@ function MonthPlan({ onSavings }: { onSavings: () => void }) {
   const savings = s.savingsGoals.reduce((a, g) => a + goalShare(goalPlan(g, s.savingsTransactions, today)), 0)
   const limits = s.budgets.reduce((a, b) => a + b.limit, 0)
   const left = income - fixed - debts - savings - limits
-  const row = 'flex items-center justify-between gap-3 border-t border-line py-2.5 text-[15px]'
 
   return (
     <section className={box}>
@@ -41,10 +64,10 @@ function MonthPlan({ onSavings }: { onSavings: () => void }) {
         {!income && lastIncome > 0 && <Button variant="secondary" size="sm" className="h-9 mt-2" onClick={() => s.updateConfig({ monthlyIncome: lastIncome })}>Usar {money(lastIncome)}, lo del mes pasado</Button>}
       </div>
       <dl className="mt-4">
-        <div className={row}><dt className="text-ink-2">Gastos fijos</dt><dd className="font-semibold text-ink tabular-nums">{money(fixed)}</dd></div>
-        <div className={row}><dt><Link href="/dashboard/debt-plan" className="text-brand font-medium">Pago de deudas</Link></dt><dd className="font-semibold text-ink tabular-nums">{money(debts)}</dd></div>
-        <div className={row}><dt><button onClick={onSavings} className="text-brand font-medium">Metas de ahorro</button></dt><dd className="font-semibold text-ink tabular-nums">{money(savings)}</dd></div>
-        <div className={row}><dt className="text-ink-2">Límites por categoría</dt><dd className="font-semibold text-ink tabular-nums">{money(limits)}</dd></div>
+        <div className={planRow}><dt className="text-ink-2">Gastos fijos</dt><dd className="font-semibold text-ink tabular-nums">{money(fixed)}</dd></div>
+        <div className={planRow}><dt><Link href="/dashboard/debt-plan" className="text-brand font-medium">Pago de deudas</Link></dt><dd className="font-semibold text-ink tabular-nums">{money(debts)}</dd></div>
+        <div className={planRow}><dt><button onClick={onSavings} className="text-brand font-medium">Metas de ahorro</button></dt><dd className="font-semibold text-ink tabular-nums">{money(savings)}</dd></div>
+        <div className={planRow}><dt className="text-ink-2">Límites por categoría</dt><dd className="font-semibold text-ink tabular-nums">{money(limits)}</dd></div>
       </dl>
       {income > 0 && (
         <p role="status" className={`mt-2 p-3 rounded-xl text-[15px] font-semibold ${left < 0 ? 'bg-danger/10 text-danger' : 'bg-fill text-ink'}`}>
@@ -75,7 +98,7 @@ function FixedCharges() {
                 <span className={`w-6 h-6 shrink-0 rounded-md border-2 flex items-center justify-center ${paid ? 'bg-accent border-brand' : 'border-line-2'}`}>{paid && <Check size={14} className="text-white" strokeWidth={3} />}</span>
                 <span className="min-w-0 break-words"><span className={`block text-[15px] ${paid ? 'text-muted' : 'text-ink'}`}>{c.name}</span>{c.billingDay && <span className="text-sm text-muted">Día {c.billingDay}</span>}</span>
               </button>
-              <span className="text-[15px] font-semibold text-ink tabular-nums">{money(c.amount)}</span>
+              <span className="text-[15px] font-semibold text-ink tabular-nums">{money(amountIn(c, localDate().slice(0, 7)))}</span>
               <DeleteButton label={c.name} onDelete={() => removeFixedCharge(c.id)} />
             </li>
           )
@@ -135,6 +158,7 @@ function CategoryRow({ b, onLimit, onExpense }: { b: Budget; onLimit: () => void
 
 export function BudgetTab({ onSavings }: { onSavings: () => void }) {
   const s = useFinanceStore()
+  const { current, debtGoal } = useCashPlan()
   const [expense, setExpense] = useState<{ category: string; concept: string; amount: string; date: string } | null>(null)
   const [limit, setLimit] = useState<{ category: string; value: string } | null>(null)
   const [cat, setCat] = useState<{ name: string; limit: string } | null>(null)
@@ -150,7 +174,7 @@ export function BudgetTab({ onSavings }: { onSavings: () => void }) {
 
   return (
     <div className="space-y-4">
-      <MonthPlan onSavings={onSavings} />
+      {current ? <MonthFromPlan month={current} debts={debtGoal} onSavings={onSavings} /> : <MonthPlan onSavings={onSavings} />}
       <FixedCharges />
 
       <div className="flex items-start justify-between gap-3 pt-2">

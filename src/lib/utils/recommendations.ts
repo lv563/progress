@@ -162,12 +162,12 @@ export function recommend(x: RecommendationInput, today: string): Recommendation
   // Debts
   if (x.debtRemaining > 0) {
     const paid = debtPayments(x.transactions).filter(t => t.date.startsWith(today.slice(0, 7))).reduce((a, t) => a + t.amount, 0)
-    if (!x.debtBudget) out.push({
+    if (!x.debtBudget && !x.debtPlanned) out.push({
       id: 'debt-plan', area: 'finance', icon: '💵', href: '/dashboard/debt-plan', priority: 70,
       title: 'Ponle fecha al final de tus deudas',
       detail: 'Define cuánto puedes pagar al mes y verás cuándo terminas.',
     })
-    else if (Number(today.slice(8)) >= 20 && paid < x.debtBudget) out.push({
+    else if (Number(today.slice(8)) >= 20 && x.debtBudget - paid >= 1) out.push({
       id: 'debt-month', area: 'finance', icon: '💵', href: '/dashboard/debt-plan', priority: 68,
       title: `Te faltan $${Math.round(x.debtBudget - paid).toLocaleString('es-MX')} del pago de deudas de este mes`,
       detail: 'Abre tu plan para ver a qué deuda abonar primero.',
